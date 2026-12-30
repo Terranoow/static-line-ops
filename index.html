@@ -97,6 +97,7 @@
     .btn-primary { background: var(--accent); color: #fff; width: 100%; margin-top: 12px; }
     .btn-primary:hover { background: var(--accent2); }
     .btn-sec { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(220,38,38,.18); color: #fca5a5; border: 1px solid var(--err); }
     .btn-sm { padding: 7px 10px; font-size: 12px; }
 
     .fine-banner {
@@ -419,7 +420,7 @@
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
           <div>
             <h2>Dashboard Owner</h2>
-            <p class="sub" style="margin:0;">Pantau absensi, denda telat, SO Bar &amp; Dapur, kendala, kalibrasi, dan input KPI per akun.</p>
+            <p class="sub" style="margin:0;">Pantau absensi, denda telat, SO Bar &amp; Dapur, kendala, kalibrasi, dan kelola KPI per akun.</p>
           </div>
           <div style="display:flex; gap:8px;">
             <button class="btn btn-sec btn-sm" id="exportCsvBtn" type="button">Export CSV</button>
@@ -476,6 +477,31 @@
           </form>
         </div>
 
+        <div class="card" style="background:var(--card2); margin-top:12px;">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+            <h2 style="font-size:14px; margin:0;">Rekap KPI Tersimpan (Hapus per Baris)</h2>
+            <button class="btn btn-danger btn-sm" id="clearAllKpiBtn" type="button">Hapus Semua KPI</button>
+          </div>
+          <div class="table-wrap" style="margin-top:8px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Akun</th>
+                  <th>Periode</th>
+                  <th>Speed</th>
+                  <th>Clean</th>
+                  <th>Upsell</th>
+                  <th>SOP</th>
+                  <th>Rata-rata</th>
+                  <th>Catatan</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="ownerKpiList"></tbody>
+            </table>
+          </div>
+        </div>
+
         <label for="filterType">Filter Laporan</label>
         <select id="filterType">
           <option value="ALL">Semua Laporan</option>
@@ -522,9 +548,9 @@
     const SHIFT_START_MIN = 15 * 60; // 15:00
     const FINE_PER_MIN    = 2000;    // 15:01 = Rp 2.000
 
-    const LS_SESSION = 'sl_v5_session';
-    const LS_LOGS    = 'sl_v5_logs';
-    const LS_KPI     = 'sl_v5_kpi_private';
+    const LS_SESSION = 'sl_v6_session';
+    const LS_LOGS    = 'sl_v6_logs';
+    const LS_KPI     = 'sl_v6_kpi_private';
 
     let session = null;
 
@@ -549,19 +575,24 @@
     function rupiah(n) {
       return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
     }
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
 
     function getLogs() { try { return JSON.parse(localStorage.getItem(LS_LOGS) || '[]'); } catch { return []; } }
+    function setLogs(logs) { localStorage.setItem(LS_LOGS, JSON.stringify(logs.slice(0, 400))); }
     function saveLog(entry) {
       const logs = getLogs();
       logs.unshift(entry);
-      localStorage.setItem(LS_LOGS, JSON.stringify(logs.slice(0, 400)));
+      setLogs(logs);
     }
     function getKpiStore() { try { return JSON.parse(localStorage.getItem(LS_KPI) || '{}'); } catch { return {}; } }
+    function setKpiStore(store) { localStorage.setItem(LS_KPI, JSON.stringify(store)); }
     function savePrivateKpi(username, record) {
       const store = getKpiStore();
       store[username] = store[username] || [];
       store[username].unshift(record);
-      localStorage.setItem(LS_KPI, JSON.stringify(store));
+      setKpiStore(store);
     }
 
     function showMsg(el, text, ok = true) {
@@ -643,16 +674,95 @@
       const body = document.getElementById('myKpiBody');
       body.innerHTML = mine.map(r => `
         <tr>
-          <td>${r.periode}</td>
-          <td>${r.speed}</td>
-          <td>${r.clean}</td>
-          <td>${r.upsell}</td>
-          <td>${r.sop}</td>
-          <td><strong>${r.avg}</strong></td>
-          <td>${r.note || '-'}</td>
+          <td>${esc(r.periode)}</td>
+          <td>${esc(r.speed)}</td>
+          <td>${esc(r.clean)}</td>
+          <td>${esc(r.upsell)}</td>
+          <td>${esc(r.sop)}</td>
+          <td><strong>${esc(r.avg)}</strong></td>
+          <td>${esc(r.note || '-')}</td>
         </tr>
       `).join('') || '<tr><td colspan="7">Belum ada penilaian KPI untuk akun Anda.</td></tr>';
     }
+
+    function renderOwnerKpiList() {
+      if (!session || session.role !== 'OWNER') return;
+      const store = getKpiStore();
+      const rows = [];
+      Object.entries(store).forEach(([username, list]) => {
+        list.forEach((r, idx) => {
+          rows.push(`
+            <tr>
+              <td>${esc(username)}</td>
+              <td>${esc(r.periode)}</td>
+              <td>${esc(r.speed)}</td>
+              <td>${esc(r.clean)}</td>
+              <td>${esc(r.upsell)}</td>
+              <td>${esc(r.sop)}</td>
+              <td><strong>${esc(r.avg)}</strong></td>
+              <td>${esc(r.note || '-')}</td>
+              <td>
+                <button type="button" class="btn btn-danger btn-sm del-kpi" data-user="${esc(username)}" data-idx="${idx}">Hapus</button>
+              </td>
+            </tr>
+          `);
+        });
+      });
+      document.getElementById('ownerKpiList').innerHTML =
+        rows.join('') || '<tr><td colspan="9">Belum ada KPI tersimpan.</td></tr>';
+    }
+
+    async function deletePrivateKpi(username, index) {
+      const store = getKpiStore();
+      const list = store[username];
+      if (!list || !list[index]) return;
+      const targetRec = list[index];
+      if (!confirm(`Hapus KPI ${username} periode ${targetRec.periode} (Avg ${targetRec.avg})?`)) return;
+
+      list.splice(index, 1);
+      if (!list.length) delete store[username];
+      setKpiStore(store);
+
+      // Hapus juga log KPI terkait di cache lokal agar hitungan konsisten
+      const logs = getLogs().filter(l => !(
+        l.type === 'kpi_bulanan' &&
+        l.username === username &&
+        l.kpiId === targetRec.id
+      ));
+      setLogs(logs);
+
+      // Opsional: kirim sinyal hapus ke Apps Script bila backend mendukung action: 'delete_kpi'
+      try {
+        await postBackend({
+          action: 'delete_kpi',
+          user: session.username,
+          role: session.role,
+          targetUser: username,
+          kpiId: targetRec.id,
+          periode: targetRec.periode
+        });
+      } catch {}
+
+      showMsg(document.getElementById('ownerKpiMsg'), `KPI ${username} (${targetRec.periode}) dihapus.`, true);
+      renderOwnerDashboard();
+    }
+
+    document.getElementById('ownerKpiList').addEventListener('click', (e) => {
+      const btn = e.target.closest('.del-kpi');
+      if (!btn) return;
+      deletePrivateKpi(btn.dataset.user, Number(btn.dataset.idx));
+    });
+
+    document.getElementById('clearAllKpiBtn').addEventListener('click', async () => {
+      if (!confirm('Hapus SEMUA hasil KPI tersimpan di web ini?')) return;
+      setKpiStore({});
+      setLogs(getLogs().filter(l => l.type !== 'kpi_bulanan'));
+      try {
+        await postBackend({ action: 'delete_all_kpi', user: session.username, role: session.role });
+      } catch {}
+      showMsg(document.getElementById('ownerKpiMsg'), 'Semua hasil KPI dihapus.', true);
+      renderOwnerDashboard();
+    });
 
     function renderOwnerDashboard() {
       if (!session || session.role !== 'OWNER') return;
@@ -669,15 +779,17 @@
       document.getElementById('sumIssue').textContent = logs.filter(l => l.type === 'kendala').length;
       document.getElementById('sumKpi').textContent   = kpiCount;
 
+      renderOwnerKpiList();
+
       const filter = document.getElementById('filterType').value;
       const list = filter === 'ALL' ? logs : logs.filter(l => l.type === filter);
       document.getElementById('ownerTableBody').innerHTML = list.slice(0, 100).map(l => `
         <tr>
-          <td>${l.date} ${l.time}</td>
-          <td>${l.username}</td>
-          <td>${l.type}</td>
-          <td><span class="pill ${l.statusClass || ''}">${l.status}</span></td>
-          <td>${l.summary}</td>
+          <td>${esc(l.date)} ${esc(l.time)}</td>
+          <td>${esc(l.username)}</td>
+          <td>${esc(l.type)}</td>
+          <td><span class="pill ${esc(l.statusClass || '')}">${esc(l.status)}</span></td>
+          <td>${esc(l.summary)}</td>
         </tr>
       `).join('') || '<tr><td colspan="5">Belum ada data.</td></tr>';
     }
@@ -686,14 +798,14 @@
       const div = document.createElement('div');
       div.className = 'so-row';
       div.innerHTML = `
-        <input type="text" class="b-name" placeholder="Nama item bar" value="${name}" required />
+        <input type="text" class="b-name" placeholder="Nama item bar" value="${esc(name)}" required />
         <select class="b-unit">
           <option value="gram" ${unit === 'gram' ? 'selected' : ''}>gram</option>
           <option value="pcs" ${unit === 'pcs' ? 'selected' : ''}>pcs</option>
           <option value="ml" ${unit === 'ml' ? 'selected' : ''}>ml</option>
         </select>
-        <input type="number" step="any" class="b-sys" placeholder="Sistem" value="${sysQty}" />
-        <input type="number" step="any" class="b-phys" placeholder="Fisik" value="${physQty}" required />
+        <input type="number" step="any" class="b-sys" placeholder="Sistem" value="${esc(sysQty)}" />
+        <input type="number" step="any" class="b-phys" placeholder="Fisik" value="${esc(physQty)}" required />
         <button type="button" class="btn btn-sec btn-sm del">Hapus</button>
       `;
       div.querySelector('.del').addEventListener('click', () => div.remove());
@@ -704,10 +816,10 @@
       const div = document.createElement('div');
       div.className = 'so-row';
       div.innerHTML = `
-        <input type="text" class="k-name" placeholder="Nama item dapur (manual)" value="${name}" required />
-        <input type="text" class="k-unit" placeholder="Satuan (kg/ikat/pack)" value="${unit}" required />
-        <input type="number" step="any" class="k-sys" placeholder="Sistem" value="${sysQty}" />
-        <input type="number" step="any" class="k-phys" placeholder="Fisik" value="${physQty}" required />
+        <input type="text" class="k-name" placeholder="Nama item dapur (manual)" value="${esc(name)}" required />
+        <input type="text" class="k-unit" placeholder="Satuan (kg/ikat/pack)" value="${esc(unit)}" required />
+        <input type="number" step="any" class="k-sys" placeholder="Sistem" value="${esc(sysQty)}" />
+        <input type="number" step="any" class="k-phys" placeholder="Fisik" value="${esc(physQty)}" required />
         <button type="button" class="btn btn-sec btn-sm del">Hapus</button>
       `;
       div.querySelector('.del').addEventListener('click', () => div.remove());
@@ -770,255 +882,4 @@
     document.getElementById('absenForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const file = document.getElementById('absenCamera').files[0];
-      const msg = document.getElementById('absenMsg');
-      if (!file) return showMsg(msg, 'Foto kamera wajib untuk indikator HADIR.', false);
-
-      const type = document.getElementById('absenJenis').value;
-      const area = document.getElementById('absenShift').value;
-      const note = document.getElementById('absenNote').value.trim();
-      const date = todayWIB(), time = nowTimeWIB();
-      const fine = calcLateFine(type);
-      const status = type === 'absensi_masuk'
-        ? (fine.isLate ? `HADIR • TELAT ${fine.lateMinutes}m (${rupiah(fine.fineAmount)})` : 'HADIR • TEPAT WAKTU')
-        : 'TERCATAT';
-
-      const photoBase64 = await compressPhoto(file);
-      await postBackend({ type, user: session.username, role: session.role, date, time, lateMinutes: fine.lateMinutes, fineAmount: fine.fineAmount, status, data: { area, note }, photoBase64 });
-      saveLog({
-        date, time, username: session.username, type, hasPhoto: true,
-        fineAmount: fine.fineAmount, status, statusClass: fine.isLate ? 'warn' : 'ok',
-        summary: `${area}${note ? ' — ' + note : ''}`
-      });
-      updateStatusBadges();
-      showMsg(msg, `Terkirim (${status}).`, true);
-      e.target.reset();
-      document.getElementById('absenPreview').classList.add('hidden');
-      renderFineIndicator();
-    });
-
-    // Kebersihan
-    document.getElementById('cleanForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const periode = document.getElementById('cleanPeriode').value;
-      const note = document.getElementById('cleanNote').value.trim();
-      const items = Array.from(document.querySelectorAll('.c-chk:checked')).map(c => c.value);
-      const photoBase64 = await compressPhoto(document.getElementById('cleanPhoto').files[0]);
-      const date = todayWIB(), time = nowTimeWIB();
-      await postBackend({ type: 'kebersihan', user: session.username, role: session.role, date, time, data: { periode, items, note }, photoBase64 });
-      saveLog({ date, time, username: session.username, type: 'kebersihan', status: `${items.length}/5 Area`, statusClass: 'ok', summary: `${periode}: ${items.join(', ') || note}` });
-      showMsg(document.getElementById('cleanMsg'), 'Laporan kebersihan terkirim.', true);
-      e.target.reset();
-    });
-
-    // SO Bar
-    document.getElementById('soBarForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const rows = Array.from(document.querySelectorAll('#soBarRows .so-row')).map(r => {
-        const item = r.querySelector('.b-name').value.trim();
-        const unit = r.querySelector('.b-unit').value;
-        const sistem = Number(r.querySelector('.b-sys').value || 0);
-        const fisik = Number(r.querySelector('.b-phys').value || 0);
-        return { item, unit, sistem, fisik, selisih: fisik - sistem };
-      }).filter(x => x.item);
-      const note = document.getElementById('soBarNote').value.trim();
-      const date = todayWIB(), time = nowTimeWIB();
-      await postBackend({ type: 'so_bar', user: session.username, role: session.role, date, time, data: { rows, note } });
-      saveLog({ date, time, username: session.username, type: 'so_bar', status: `${rows.length} Item`, statusClass: 'ok', summary: rows.map(r => `${r.item}: ${r.fisik} ${r.unit} (Δ${r.selisih})`).join('; ') });
-      showMsg(document.getElementById('soBarMsg'), 'Stock opname Bar tersimpan.', true);
-      document.getElementById('soBarRows').innerHTML = '';
-      addBarRow();
-      document.getElementById('soBarNote').value = '';
-    });
-
-    // SO Kitchen
-    document.getElementById('soKitchenForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const rows = Array.from(document.querySelectorAll('#soKitchenRows .so-row')).map(r => {
-        const item = r.querySelector('.k-name').value.trim();
-        const unit = r.querySelector('.k-unit').value.trim();
-        const sistem = Number(r.querySelector('.k-sys').value || 0);
-        const fisik = Number(r.querySelector('.k-phys').value || 0);
-        return { item, unit, sistem, fisik, selisih: fisik - sistem };
-      }).filter(x => x.item);
-      const note = document.getElementById('soKitchenNote').value.trim();
-      const date = todayWIB(), time = nowTimeWIB();
-      await postBackend({ type: 'so_kitchen', user: session.username, role: session.role, date, time, data: { rows, note } });
-      saveLog({ date, time, username: session.username, type: 'so_kitchen', status: `${rows.length} Item`, statusClass: 'ok', summary: rows.map(r => `${r.item}: ${r.fisik} ${r.unit} (Δ${r.selisih})`).join('; ') });
-      showMsg(document.getElementById('soKitchenMsg'), 'Stock opname Dapur tersimpan.', true);
-      document.getElementById('soKitchenRows').innerHTML = '';
-      addKitchenRow();
-      document.getElementById('soKitchenNote').value = '';
-    });
-
-    // Kendala
-    document.getElementById('issueForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const area = document.getElementById('issueArea').value;
-      const level = document.getElementById('issueLevel').value;
-      const desc = document.getElementById('issueDesc').value.trim();
-      const photoBase64 = await compressPhoto(document.getElementById('issuePhoto').files[0]);
-      const date = todayWIB(), time = nowTimeWIB();
-      await postBackend({ type: 'kendala', user: session.username, role: session.role, date, time, data: { area, level, desc }, photoBase64 });
-      saveLog({ date, time, username: session.username, type: 'kendala', status: level, statusClass: level === 'Urgent' ? 'err' : 'warn', summary: `[${area}] ${desc}` });
-      showMsg(document.getElementById('issueMsg'), 'Kendala terkirim ke Owner.', true);
-      e.target.reset();
-    });
-
-    // Kalibrasi Espresso
-    function getCalibValues() {
-      return {
-        dateLabel: document.getElementById('calDateLabel').value.trim(),
-        barista: document.getElementById('calBarista').value.trim(),
-        beans: document.getElementById('calBeans').value.trim(),
-        temp: document.getElementById('calTemp').value.trim(),
-        dose: document.getElementById('calDose').value.trim(),
-        yieldOut: document.getElementById('calYield').value.trim(),
-        baseline: document.getElementById('calBaseline').value.trim(),
-        ratio: document.getElementById('calRatio').value.trim(),
-        timeSec: document.getElementById('calTime').value.trim(),
-        grind: document.getElementById('calGrind').value.trim(),
-        body: document.getElementById('calBody').value.trim(),
-        acidity: document.getElementById('calAcidity').value.trim(),
-        sweetness: document.getElementById('calSweetness').value.trim(),
-        bitterness: document.getElementById('calBitterness').value.trim(),
-        aftertaste: document.getElementById('calAftertaste').value.trim(),
-        status: document.getElementById('calStatus').value,
-        action: document.getElementById('calAction').value.trim() || '-'
-      };
-    }
-    function buildCalibrationText(v) {
-      return [
-        `LOG KALIBRASI ESPRESSO — ${v.dateLabel}`,
-        `Barista on Duty: ${v.barista}`,
-        `Beans / Roast Date: ${v.beans}`,
-        ``,
-        `[BREWING PARAMETER]`,
-        `- Water Temperature : ${v.temp}°C`,
-        `- Dose (In)         : ${v.dose} gram`,
-        `- Yield (Out)       : ${v.yieldOut} ml (baseline ${v.baseline})`,
-        `- Brew Ratio        : ${v.ratio}`,
-        `- Extraction Time   : ${v.timeSec} detik`,
-        `- Grind Size        : [${v.grind}]`,
-        ``,
-        `[SENSORY PROFILE]`,
-        `- Body              : [${v.body}]`,
-        `- Acidity           : [${v.acidity}]`,
-        `- Sweetness         : [${v.sweetness}]`,
-        `- Bitterness        : [${v.bitterness}]`,
-        `- Aftertaste        : [${v.aftertaste}]`,
-        ``,
-        `[EVALUASI & TINDAK LANJUT]`,
-        `- Status            : [${v.status}]`,
-        `- Catatan / Action  : ${v.action}`
-      ].join('\n');
-    }
-    function refreshCalibPreview() {
-      const el = document.getElementById('calibPreview');
-      if (el) el.textContent = buildCalibrationText(getCalibValues());
-    }
-    document.querySelectorAll('#calibForm input, #calibForm select').forEach(el => {
-      el.addEventListener('input', refreshCalibPreview);
-      el.addEventListener('change', refreshCalibPreview);
-    });
-    document.getElementById('fillSampleCalib').addEventListener('click', () => {
-      document.getElementById('calDateLabel').value = 'Rabu, 30 Desember 2026 (Pagi)';
-      document.getElementById('calBarista').value = 'Aina';
-      document.getElementById('calBeans').value = 'Shaka/ 05,12,2026';
-      document.getElementById('calTemp').value = '93';
-      document.getElementById('calDose').value = '18';
-      document.getElementById('calYield').value = '61';
-      document.getElementById('calBaseline').value = '1 : 2';
-      document.getElementById('calRatio').value = '1 : 3';
-      document.getElementById('calTime').value = '26';
-      document.getElementById('calGrind').value = '1 gear';
-      document.getElementById('calBody').value = 'Medium';
-      document.getElementById('calAcidity').value = '4B';
-      document.getElementById('calSweetness').value = 'medium + brown sugar';
-      document.getElementById('calBitterness').value = 'Balanced + choco';
-      document.getElementById('calAftertaste').value = 'short — clean';
-      document.getElementById('calStatus').value = 'PASS';
-      document.getElementById('calAction').value = '-';
-      refreshCalibPreview();
-    });
-    document.getElementById('copyCalibBtn').addEventListener('click', async () => {
-      await navigator.clipboard?.writeText(buildCalibrationText(getCalibValues()));
-      showMsg(document.getElementById('calibMsg'), 'Format kalibrasi disalin.', true);
-    });
-    document.getElementById('calibForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const v = getCalibValues();
-      const formattedText = buildCalibrationText(v);
-      const date = todayWIB(), time = nowTimeWIB();
-      await postBackend({ type: 'kalibrasi_espresso', user: session.username, role: session.role, date, time, data: { ...v, formattedText } });
-      saveLog({ date, time, username: session.username, type: 'kalibrasi_espresso', status: v.status, statusClass: v.status === 'PASS' ? 'ok' : 'warn', summary: `${v.beans} • ${v.dose}g/${v.yieldOut}ml (${v.timeSec}s) • ${v.barista}` });
-      showMsg(document.getElementById('calibMsg'), 'Log kalibrasi espresso terkirim.', true);
-    });
-    refreshCalibPreview();
-
-    // Owner KPI 1 per 1
-    document.getElementById('ownerKpiForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const target = document.getElementById('kpiTarget').value;
-      const periode = document.getElementById('kpiPeriode').value;
-      const speed = Number(document.getElementById('kpiSpeed').value);
-      const clean = Number(document.getElementById('kpiClean').value);
-      const upsell = Number(document.getElementById('kpiUpsell').value);
-      const sop = Number(document.getElementById('kpiSop').value);
-      const note = document.getElementById('kpiNote').value.trim();
-      const avg = ((speed + clean + upsell + sop) / 4).toFixed(1);
-
-      const rec = { periode, speed, clean, upsell, sop, avg, note };
-      savePrivateKpi(target, rec);
-      await postBackend({ type: 'kpi_bulanan', user: session.username, role: session.role, targetUser: target, date: todayWIB(), time: nowTimeWIB(), data: rec });
-      saveLog({ date: todayWIB(), time: nowTimeWIB(), username: target, type: 'kpi_bulanan', status: `Avg ${avg}`, statusClass: 'ok', summary: `KPI ${periode} (privat untuk ${target})` });
-      showMsg(document.getElementById('ownerKpiMsg'), `KPI ${periode} tersimpan privat untuk akun ${target}.`, true);
-      renderOwnerDashboard();
-    });
-
-    // Owner tools
-    document.getElementById('filterType').addEventListener('change', renderOwnerDashboard);
-    document.getElementById('clearLocalBtn').addEventListener('click', () => {
-      localStorage.removeItem(LS_LOGS);
-      updateStatusBadges();
-      renderOwnerDashboard();
-    });
-    document.getElementById('exportCsvBtn').addEventListener('click', () => {
-      const logs = getLogs();
-      const rows = [['date','time','username','type','status','fineAmount','summary'], ...logs.map(l => [l.date, l.time, l.username, l.type, l.status, l.fineAmount || 0, l.summary])];
-      const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      a.download = `static-line-ops-${todayWIB()}.csv`;
-      a.click();
-    });
-
-    function bootApp() {
-      document.getElementById('authScreen').classList.add('hidden');
-      document.getElementById('appScreen').classList.remove('hidden');
-      document.getElementById('uName').textContent = session.name;
-      document.getElementById('uRole').textContent = session.role;
-      const isOwner = session.role === 'OWNER';
-      document.getElementById('ownerTabBtn').classList.toggle('hidden', !isOwner);
-      document.getElementById('myKpiTabBtn').classList.toggle('hidden', isOwner);
-      renderFineIndicator();
-      updateStatusBadges();
-      if (isOwner) renderOwnerDashboard(); else renderMyKpi();
-    }
-
-    setInterval(() => {
-      document.getElementById('clockWIB').textContent = nowTimeWIB() + ' WIB';
-      renderFineIndicator();
-    }, 15000);
-    document.getElementById('clockWIB').textContent = nowTimeWIB() + ' WIB';
-
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
-    }
-
-    try {
-      const saved = JSON.parse(localStorage.getItem(LS_SESSION) || 'null');
-      if (saved && USERS[saved.username]) { session = saved; bootApp(); }
-    } catch {}
-  </script>
-</body>
-</html>
+      const msg = document.getElementById('absenMsg
