@@ -1,34 +1,244 @@
-https://script.google.com/macros/s/AKfycbzck4k9uL1yJFy4DnIEtB-THDb4BBwkItC0w7GUWboNWZ4qmzh9ntJYU1cenIT1jx4g/exec';
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#E84D00" />
+  <title>Static Line Coffee — Ops PWA</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #141517;
+      --card: #1f2226;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #E84D00;
+      --border: #32373e;
+      --ok: #16a34a;
+      --err: #dc2626;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .wrap { max-width: 540px; margin: 0 auto; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+    h1 { margin: 0 0 4px; font-size: 20px; }
+    .sub { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 6px; }
+    input, select, textarea, button {
+      width: 100%; border-radius: 8px; border: 1px solid var(--border);
+      background: #121417; color: var(--text); padding: 10px 12px; font-size: 14px;
+    }
+    textarea { min-height: 84px; resize: vertical; }
+    button {
+      margin-top: 14px; background: var(--accent); border: none; color: #fff;
+      font-weight: 600; cursor: pointer; padding: 12px;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+    .badge { font-size: 12px; padding: 4px 8px; border-radius: 999px; background: #2a2f36; color: #e5e7eb; }
+    .msg { margin-top: 12px; font-size: 13px; padding: 10px 12px; border-radius: 8px; display: none; }
+    .msg.ok { display: block; background: rgba(22,163,74,.15); border: 1px solid var(--ok); color: #86efac; }
+    .msg.err { display: block; background: rgba(220,38,38,.15); border: 1px solid var(--err); color: #fca5a5; }
+    .preview { margin-top: 10px; max-height: 200px; width: 100%; object-fit: cover; border-radius: 8px; display: none; }
+    .link-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); margin-top: 8px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" id="loginCard">
+      <h1>Static Line Coffee</h1>
+      <p class="sub">Sistem Absensi, Laporan Shift &amp; KPI</p>
+      <label for="staffName">Nama Staf</label>
+      <input id="staffName" type="text" placeholder="Contoh: Nadira / Latifah / Asyrafa" required />
+      <label for="staffRole">Peran</label>
+      <select id="staffRole">
+        <option value="Barista">Barista</option>
+        <option value="Cashier">Cashier</option>
+        <option value="Kitchen">Kitchen</option>
+        <option value="Head Bar">Head Bar</option>
+        <option value="SPV / Ops">SPV / Ops</option>
+      </select>
+      <button id="loginBtn" type="button">Masuk</button>
+    </div>
 
-async function compressPhoto(dataUrl, maxWidth = 1024, quality = 0.75) {
-  if (!dataUrl) return '';
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const scale = Math.min(1, maxWidth / img.width);
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      resolve(canvas.toDataURL('image/jpeg', quality));
-    };
-    img.src = dataUrl;
-  });
-}
+    <div class="card" id="appCard" style="display:none;">
+      <div class="row">
+        <div>
+          <h1 id="activeUser">Staf</h1>
+          <p class="sub" id="activeRole" style="margin:0;">Peran</p>
+        </div>
+        <span class="badge" id="clockBadge">--:--</span>
+      </div>
 
-async function sendToOwnerDB(type, user, role, data, rawPhoto = '') {
-  const photoBase64 = await compressPhoto(rawPhoto);
-  await fetch(APPS_SCRIPT_URL, {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({
-      type,
-      user,
-      role,
-      date: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }),
-      data,
-      photoBase64
-    })
-  });
-}
+      <form id="opsForm">
+        <label for="reportType">Jenis Laporan</label>
+        <select id="reportType">
+          <option value="absensi_masuk">Absensi Masuk</option>
+          <option value="absensi_pulang">Absensi Pulang</option>
+          <option value="laporan_opening">Checklist Opening</option>
+          <option value="laporan_closing">Checklist Closing</option>
+          <option value="kpi_harian">Laporan KPI Harian</option>
+        </select>
+
+        <label for="notes">Catatan / Ringkasan KPI</label>
+        <textarea id="notes" placeholder="Tulis catatan shift, stok, atau kendala..."></textarea>
+
+        <label for="photoInput">Foto Bukti (Kamera / Galeri)</label>
+        <input id="photoInput" type="file" accept="image/*" capture="environment" />
+        <img id="photoPreview" class="preview" alt="Preview foto" />
+
+        <button id="submitBtn" type="submit">Kirim Laporan</button>
+        <div id="statusMsg" class="msg"></div>
+      </form>
+
+      <button id="logoutBtn" type="button" class="link-btn">Ganti Akun / Keluar</button>
+    </div>
+  </div>
+
+  <script>
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzck4k9uL1yJFy4DnIEtB-THDb4BBwklcT0w7GUWboNWZ4qmzh9ntJYU1cenIT1jx4g/exec';
+
+    const loginCard = document.getElementById('loginCard');
+    const appCard = document.getElementById('appCard');
+    const staffNameEl = document.getElementById('staffName');
+    const staffRoleEl = document.getElementById('staffRole');
+    const activeUserEl = document.getElementById('activeUser');
+    const activeRoleEl = document.getElementById('activeRole');
+    const clockBadgeEl = document.getElementById('clockBadge');
+    const photoInput = document.getElementById('photoInput');
+    const photoPreview = document.getElementById('photoPreview');
+    const statusMsg = document.getElementById('statusMsg');
+    const submitBtn = document.getElementById('submitBtn');
+
+    let rawPhotoDataUrl = '';
+
+    function updateClock() {
+      const now = new Date();
+      clockBadgeEl.textContent = now.toLocaleTimeString('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        hour: '2-digit',
+        minute: '2-digit'
+      }) + ' WIB';
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function syncSession() {
+      const saved = JSON.parse(localStorage.getItem('sl_ops_user') || 'null');
+      if (saved && saved.user) {
+        activeUserEl.textContent = saved.user;
+        activeRoleEl.textContent = saved.role;
+        loginCard.style.display = 'none';
+        appCard.style.display = 'block';
+      } else {
+        loginCard.style.display = 'block';
+        appCard.style.display = 'none';
+      }
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', () => {
+      const user = staffNameEl.value.trim();
+      const role = staffRoleEl.value;
+      if (!user) {
+        alert('Isi nama staf terlebih dahulu.');
+        return;
+      }
+      localStorage.setItem('sl_ops_user', JSON.stringify({ user, role }));
+      syncSession();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      localStorage.removeItem('sl_ops_user');
+      rawPhotoDataUrl = '';
+      photoPreview.style.display = 'none';
+      syncSession();
+    });
+
+    photoInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) {
+        rawPhotoDataUrl = '';
+        photoPreview.style.display = 'none';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        rawPhotoDataUrl = reader.result;
+        photoPreview.src = rawPhotoDataUrl;
+        photoPreview.style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    async function compressPhoto(dataUrl, maxWidth = 1024, quality = 0.75) {
+      if (!dataUrl) return '';
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxWidth / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = dataUrl;
+      });
+    }
+
+    async function sendToOwnerDB(type, user, role, data, rawPhoto = '') {
+      const photoBase64 = await compressPhoto(rawPhoto);
+      await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          type,
+          user,
+          role,
+          date: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }),
+          data,
+          photoBase64
+        })
+      });
+    }
+
+    document.getElementById('opsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const saved = JSON.parse(localStorage.getItem('sl_ops_user') || 'null');
+      if (!saved) return;
+
+      const type = document.getElementById('reportType').value;
+      const notes = document.getElementById('notes').value.trim();
+
+      submitBtn.disabled = true;
+      statusMsg.className = 'msg';
+      statusMsg.style.display = 'none';
+
+      try {
+        await sendToOwnerDB(type, saved.user, saved.role, { notes }, rawPhotoDataUrl);
+        statusMsg.textContent = 'Laporan terkirim. Cek Google Sheet & Drive untuk memastikan masuk.';
+        statusMsg.className = 'msg ok';
+        document.getElementById('notes').value = '';
+        photoInput.value = '';
+        rawPhotoDataUrl = '';
+        photoPreview.style.display = 'none';
+      } catch (err) {
+        statusMsg.textContent = 'Gagal mengirim: ' + err.message;
+        statusMsg.className = 'msg err';
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    syncSession();
+  </script>
+</body>
+</html>
