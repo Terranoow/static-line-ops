@@ -882,4 +882,257 @@
     document.getElementById('absenForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const file = document.getElementById('absenCamera').files[0];
-      const msg = document.getElementById('absenMsg
+      const msg = document.getElementById('absenMsg');
+      if (!file) return showMsg(msg, 'Foto kamera wajib untuk indikator HADIR.', false);
+
+      const type = document.getElementById('absenJenis').value;
+      const area = document.getElementById('absenShift').value;
+      const note = document.getElementById('absenNote').value.trim();
+      const date = todayWIB(), time = nowTimeWIB();
+      const fine = calcLateFine(type);
+      const status = type === 'absensi_masuk'
+        ? (fine.isLate ? `HADIR • TELAT ${fine.lateMinutes}m (${rupiah(fine.fineAmount)})` : 'HADIR • TEPAT WAKTU')
+        : 'TERCATAT';
+
+      const photoBase64 = await compressPhoto(file);
+      await postBackend({ type, user: session.username, role: session.role, date, time, lateMinutes: fine.lateMinutes, fineAmount: fine.fineAmount, status, data: { area, note }, photoBase64 });
+      saveLog({
+        date, time, username: session.username, type, hasPhoto: true,
+        fineAmount: fine.fineAmount, status, statusClass: fine.isLate ? 'warn' : 'ok',
+        summary: `${area}${note ? ' — ' + note : ''}`
+      });
+      updateStatusBadges();
+      showMsg(msg, `Terkirim (${status}).`, true);
+      e.target.reset();
+      document.getElementById('absenPreview').classList.add('hidden');
+      renderFineIndicator();
+    });
+
+    // Kebersihan
+    document.getElementById('cleanForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const periode = document.getElementById('cleanPeriode').value;
+      const note = document.getElementById('cleanNote').value.trim();
+      const items = Array.from(document.querySelectorAll('.c-chk:checked')).map(c => c.value);
+      const photoBase64 = await compressPhoto(document.getElementById('cleanPhoto').files[0]);
+      const date = todayWIB(), time = nowTimeWIB();
+      await postBackend({ type: 'kebersihan', user: session.username, role: session.role, date, time, data: { periode, items, note }, photoBase64 });
+      saveLog({ date, time, username: session.username, type: 'kebersihan', status: `${items.length}/5 Area`, statusClass: 'ok', summary: `${periode}: ${items.join(', ') || note}` });
+      showMsg(document.getElementById('cleanMsg'), 'Laporan kebersihan terkirim.', true);
+      e.target.reset();
+    });
+
+    // SO Bar
+    document.getElementById('soBarForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rows = Array.from(document.querySelectorAll('#soBarRows .so-row')).map(r => {
+        const item = r.querySelector('.b-name').value.trim();
+        const unit = r.querySelector('.b-unit').value;
+        const sistem = Number(r.querySelector('.b-sys').value || 0);
+        const fisik = Number(r.querySelector('.b-phys').value || 0);
+        return { item, unit, sistem, fisik, selisih: fisik - sistem };
+      }).filter(x => x.item);
+      const note = document.getElementById('soBarNote').value.trim();
+      const date = todayWIB(), time = nowTimeWIB();
+      await postBackend({ type: 'so_bar', user: session.username, role: session.role, date, time, data: { rows, note } });
+      saveLog({ date, time, username: session.username, type: 'so_bar', status: `${rows.length} Item`, statusClass: 'ok', summary: rows.map(r => `${r.item}: ${r.fisik} ${r.unit} (Δ${r.selisih})`).join('; ') });
+      showMsg(document.getElementById('soBarMsg'), 'Stock opname Bar tersimpan.', true);
+      document.getElementById('soBarRows').innerHTML = '';
+      addBarRow();
+      document.getElementById('soBarNote').value = '';
+    });
+
+    // SO Kitchen
+    document.getElementById('soKitchenForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rows = Array.from(document.querySelectorAll('#soKitchenRows .so-row')).map(r => {
+        const item = r.querySelector('.k-name').value.trim();
+        const unit = r.querySelector('.k-unit').value.trim();
+        const sistem = Number(r.querySelector('.k-sys').value || 0);
+        const fisik = Number(r.querySelector('.k-phys').value || 0);
+        return { item, unit, sistem, fisik, selisih: fisik - sistem };
+      }).filter(x => x.item);
+      const note = document.getElementById('soKitchenNote').value.trim();
+      const date = todayWIB(), time = nowTimeWIB();
+      await postBackend({ type: 'so_kitchen', user: session.username, role: session.role, date, time, data: { rows, note } });
+      saveLog({ date, time, username: session.username, type: 'so_kitchen', status: `${rows.length} Item`, statusClass: 'ok', summary: rows.map(r => `${r.item}: ${r.fisik} ${r.unit} (Δ${r.selisih})`).join('; ') });
+      showMsg(document.getElementById('soKitchenMsg'), 'Stock opname Dapur tersimpan.', true);
+      document.getElementById('soKitchenRows').innerHTML = '';
+      addKitchenRow();
+      document.getElementById('soKitchenNote').value = '';
+    });
+
+    // Kendala
+    document.getElementById('issueForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const area = document.getElementById('issueArea').value;
+      const level = document.getElementById('issueLevel').value;
+      const desc = document.getElementById('issueDesc').value.trim();
+      const photoBase64 = await compressPhoto(document.getElementById('issuePhoto').files[0]);
+      const date = todayWIB(), time = nowTimeWIB();
+      await postBackend({ type: 'kendala', user: session.username, role: session.role, date, time, data: { area, level, desc }, photoBase64 });
+      saveLog({ date, time, username: session.username, type: 'kendala', status: level, statusClass: level === 'Urgent' ? 'err' : 'warn', summary: `[${area}] ${desc}` });
+      showMsg(document.getElementById('issueMsg'), 'Kendala terkirim ke Owner.', true);
+      e.target.reset();
+    });
+
+    // Kalibrasi Espresso
+    function getCalibValues() {
+      return {
+        dateLabel: document.getElementById('calDateLabel').value.trim(),
+        barista: document.getElementById('calBarista').value.trim(),
+        beans: document.getElementById('calBeans').value.trim(),
+        temp: document.getElementById('calTemp').value.trim(),
+        dose: document.getElementById('calDose').value.trim(),
+        yieldOut: document.getElementById('calYield').value.trim(),
+        baseline: document.getElementById('calBaseline').value.trim(),
+        ratio: document.getElementById('calRatio').value.trim(),
+        timeSec: document.getElementById('calTime').value.trim(),
+        grind: document.getElementById('calGrind').value.trim(),
+        body: document.getElementById('calBody').value.trim(),
+        acidity: document.getElementById('calAcidity').value.trim(),
+        sweetness: document.getElementById('calSweetness').value.trim(),
+        bitterness: document.getElementById('calBitterness').value.trim(),
+        aftertaste: document.getElementById('calAftertaste').value.trim(),
+        status: document.getElementById('calStatus').value,
+        action: document.getElementById('calAction').value.trim() || '-'
+      };
+    }
+    function buildCalibrationText(v) {
+      return [
+        `LOG KALIBRASI ESPRESSO — ${v.dateLabel}`,
+        `Barista on Duty: ${v.barista}`,
+        `Beans / Roast Date: ${v.beans}`,
+        ``,
+        `[BREWING PARAMETER]`,
+        `- Water Temperature : ${v.temp}°C`,
+        `- Dose (In)         : ${v.dose} gram`,
+        `- Yield (Out)       : ${v.yieldOut} ml (baseline ${v.baseline})`,
+        `- Brew Ratio        : ${v.ratio}`,
+        `- Extraction Time   : ${v.timeSec} detik`,
+        `- Grind Size        : [${v.grind}]`,
+        ``,
+        `[SENSORY PROFILE]`,
+        `- Body              : [${v.body}]`,
+        `- Acidity           : [${v.acidity}]`,
+        `- Sweetness         : [${v.sweetness}]`,
+        `- Bitterness        : [${v.bitterness}]`,
+        `- Aftertaste        : [${v.aftertaste}]`,
+        ``,
+        `[EVALUASI & TINDAK LANJUT]`,
+        `- Status            : [${v.status}]`,
+        `- Catatan / Action  : ${v.action}`
+      ].join('\n');
+    }
+    function refreshCalibPreview() {
+      const el = document.getElementById('calibPreview');
+      if (el) el.textContent = buildCalibrationText(getCalibValues());
+    }
+    document.querySelectorAll('#calibForm input, #calibForm select').forEach(el => {
+      el.addEventListener('input', refreshCalibPreview);
+      el.addEventListener('change', refreshCalibPreview);
+    });
+    document.getElementById('fillSampleCalib').addEventListener('click', () => {
+      document.getElementById('calDateLabel').value = 'Rabu, 30 Desember 2026 (Pagi)';
+      document.getElementById('calBarista').value = 'Aina';
+      document.getElementById('calBeans').value = 'Shaka/ 05,12,2026';
+      document.getElementById('calTemp').value = '93';
+      document.getElementById('calDose').value = '18';
+      document.getElementById('calYield').value = '61';
+      document.getElementById('calBaseline').value = '1 : 2';
+      document.getElementById('calRatio').value = '1 : 3';
+      document.getElementById('calTime').value = '26';
+      document.getElementById('calGrind').value = '1 gear';
+      document.getElementById('calBody').value = 'Medium';
+      document.getElementById('calAcidity').value = '4B';
+      document.getElementById('calSweetness').value = 'medium + brown sugar';
+      document.getElementById('calBitterness').value = 'Balanced + choco';
+      document.getElementById('calAftertaste').value = 'short — clean';
+      document.getElementById('calStatus').value = 'PASS';
+      document.getElementById('calAction').value = '-';
+      refreshCalibPreview();
+    });
+    document.getElementById('copyCalibBtn').addEventListener('click', async () => {
+      await navigator.clipboard?.writeText(buildCalibrationText(getCalibValues()));
+      showMsg(document.getElementById('calibMsg'), 'Format kalibrasi disalin.', true);
+    });
+    document.getElementById('calibForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = getCalibValues();
+      const formattedText = buildCalibrationText(v);
+      const date = todayWIB(), time = nowTimeWIB();
+      await postBackend({ type: 'kalibrasi_espresso', user: session.username, role: session.role, date, time, data: { ...v, formattedText } });
+      saveLog({ date, time, username: session.username, type: 'kalibrasi_espresso', status: v.status, statusClass: v.status === 'PASS' ? 'ok' : 'warn', summary: `${v.beans} • ${v.dose}g/${v.yieldOut}ml (${v.timeSec}s) • ${v.barista}` });
+      showMsg(document.getElementById('calibMsg'), 'Log kalibrasi espresso terkirim.', true);
+    });
+    refreshCalibPreview();
+
+    // Owner KPI 1 per 1
+    document.getElementById('ownerKpiForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const target = document.getElementById('kpiTarget').value;
+      const periode = document.getElementById('kpiPeriode').value;
+      const speed = Number(document.getElementById('kpiSpeed').value);
+      const clean = Number(document.getElementById('kpiClean').value);
+      const upsell = Number(document.getElementById('kpiUpsell').value);
+      const sop = Number(document.getElementById('kpiSop').value);
+      const note = document.getElementById('kpiNote').value.trim();
+      const avg = ((speed + clean + upsell + sop) / 4).toFixed(1);
+      const kpiId = `kpi_${Date.now()}`;
+
+      const rec = { id: kpiId, periode, speed, clean, upsell, sop, avg, note };
+      savePrivateKpi(target, rec);
+      await postBackend({ type: 'kpi_bulanan', user: session.username, role: session.role, targetUser: target, kpiId, date: todayWIB(), time: nowTimeWIB(), data: rec });
+      saveLog({ date: todayWIB(), time: nowTimeWIB(), username: target, type: 'kpi_bulanan', kpiId, status: `Avg ${avg}`, statusClass: 'ok', summary: `KPI ${periode} (privat untuk ${target})` });
+      showMsg(document.getElementById('ownerKpiMsg'), `KPI ${periode} tersimpan privat untuk akun ${target}.`, true);
+      renderOwnerDashboard();
+    });
+
+    // Owner tools
+    document.getElementById('filterType').addEventListener('change', renderOwnerDashboard);
+    document.getElementById('clearLocalBtn').addEventListener('click', () => {
+      if (!confirm('Reset cache log lokal di perangkat ini?')) return;
+      localStorage.removeItem(LS_LOGS);
+      updateStatusBadges();
+      renderOwnerDashboard();
+    });
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const logs = getLogs();
+      const rows = [['date','time','username','type','status','fineAmount','summary'], ...logs.map(l => [l.date, l.time, l.username, l.type, l.status, l.fineAmount || 0, l.summary])];
+      const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `static-line-ops-${todayWIB()}.csv`;
+      a.click();
+    });
+
+    function bootApp() {
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appScreen').classList.remove('hidden');
+      document.getElementById('uName').textContent = session.name;
+      document.getElementById('uRole').textContent = session.role;
+      const isOwner = session.role === 'OWNER';
+      document.getElementById('ownerTabBtn').classList.toggle('hidden', !isOwner);
+      document.getElementById('myKpiTabBtn').classList.toggle('hidden', isOwner);
+      renderFineIndicator();
+      updateStatusBadges();
+      if (isOwner) renderOwnerDashboard(); else renderMyKpi();
+    }
+
+    setInterval(() => {
+      document.getElementById('clockWIB').textContent = nowTimeWIB() + ' WIB';
+      renderFineIndicator();
+    }, 15000);
+    document.getElementById('clockWIB').textContent = nowTimeWIB() + ' WIB';
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(LS_SESSION) || 'null');
+      if (saved && USERS[saved.username]) { session = saved; bootApp(); }
+    } catch {}
+  </script>
+</body>
+</html>
