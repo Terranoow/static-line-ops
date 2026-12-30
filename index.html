@@ -4,168 +4,355 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#E84D00" />
-  <title>Static Line Coffee — Ops PWA</title>
+  <title>Static Line Coffee — Ops Portal</title>
   <link rel="manifest" href="./manifest.json" />
   <style>
     :root {
-      --bg: #141517;
-      --card: #1f2226;
+      --bg: #0f1114;
+      --panel: #181b20;
+      --panel-2: #22262d;
       --text: #f3f4f6;
       --muted: #9ca3af;
       --accent: #E84D00;
-      --border: #32373e;
+      --accent-hover: #ff5a0a;
+      --border: #2f353f;
       --ok: #16a34a;
       --err: #dc2626;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .wrap { max-width: 540px; margin: 0 auto; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 14px; }
-    h1 { margin: 0 0 4px; font-size: 20px; }
-    .sub { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
-    label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 6px; }
-    input, select, textarea, button {
-      width: 100%; border-radius: 8px; border: 1px solid var(--border);
-      background: #121417; color: var(--text); padding: 10px 12px; font-size: 14px;
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* Login screen */
+    .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 18px; }
+    .auth-card {
+      width: 100%; max-width: 420px; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 14px; padding: 24px;
+      box-shadow: 0 18px 40px rgba(0,0,0,.45);
     }
-    textarea { min-height: 84px; resize: vertical; }
-    button {
-      margin-top: 14px; background: var(--accent); border: none; color: #fff;
-      font-weight: 600; cursor: pointer; padding: 12px;
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .brand-mark {
+      width: 38px; height: 38px; border-radius: 10px; background: var(--accent);
+      display: grid; place-items: center; font-weight: 800; color: #fff; letter-spacing: .5px;
     }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    .row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
-    .badge { font-size: 12px; padding: 4px 8px; border-radius: 999px; background: #2a2f36; color: #e5e7eb; }
-    .msg { margin-top: 12px; font-size: 13px; padding: 10px 12px; border-radius: 8px; display: none; }
-    .msg.ok { display: block; background: rgba(22,163,74,.15); border: 1px solid var(--ok); color: #86efac; }
-    .msg.err { display: block; background: rgba(220,38,38,.15); border: 1px solid var(--err); color: #fca5a5; }
-    .preview { margin-top: 10px; max-height: 200px; width: 100%; object-fit: cover; border-radius: 8px; display: none; }
-    .link-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); margin-top: 8px; font-size: 13px; }
+    .brand h1 { margin: 0; font-size: 18px; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
+    /* App shell */
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(15,17,20,.92); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border); padding: 12px 16px;
+    }
+    .topbar-inner {
+      max-width: 760px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .user-chip { font-size: 12px; color: var(--muted); }
+    .user-chip strong { color: var(--text); }
+    .container { max-width: 760px; margin: 0 auto; padding: 16px; }
+
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--panel); color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; margin-bottom: 14px;
+    }
+    .card h2 { margin: 0 0 6px; font-size: 16px; }
+    .hint { margin: 0 0 14px; font-size: 12px; color: var(--muted); }
+
+    label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 6px; }
+    input, select, textarea {
+      width: 100%; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); padding: 11px 12px; font-size: 14px;
+    }
+    textarea { min-height: 86px; resize: vertical; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .btn {
+      width: 100%; border: none; border-radius: 10px; padding: 12px 14px;
+      font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 14px;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost {
+      width: auto; margin-top: 0; padding: 8px 12px; font-size: 12px;
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    }
+    .btn:disabled { opacity: .6; cursor: not-allowed; }
+
+    .check-list { display: grid; gap: 8px; margin-top: 8px; }
+    .check-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+      border-radius: 10px; background: var(--panel-2); border: 1px solid var(--border); font-size: 13px;
+    }
+    .check-item input { width: auto; margin: 0; }
+
+    .preview { margin-top: 10px; max-height: 220px; width: 100%; object-fit: cover; border-radius: 10px; display: none; }
+    .msg { margin-top: 12px; font-size: 13px; padding: 10px 12px; border-radius: 10px; display: none; }
+    .msg.ok { display: block; background: rgba(22,163,74,.16); border: 1px solid var(--ok); color: #86efac; }
+    .msg.err { display: block; background: rgba(220,38,38,.16); border: 1px solid var(--err); color: #fca5a5; }
+
+    .log-item {
+      padding: 12px; border-radius: 10px; background: var(--panel-2);
+      border: 1px solid var(--border); margin-bottom: 8px; font-size: 13px;
+    }
+    .log-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-bottom: 4px; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="card" id="loginCard">
-      <h1>Static Line Coffee</h1>
-      <p class="sub">Sistem Absensi, Laporan Shift &amp; KPI</p>
-      <label for="staffName">Nama Staf</label>
-      <input id="staffName" type="text" placeholder="Contoh: Nadira / Latifah / Asyrafa" required />
-      <label for="staffRole">Peran</label>
-      <select id="staffRole">
-        <option value="Barista">Barista</option>
-        <option value="Cashier">Cashier</option>
-        <option value="Kitchen">Kitchen</option>
-        <option value="Head Bar">Head Bar</option>
-        <option value="SPV / Ops">SPV / Ops</option>
-      </select>
-      <button id="loginBtn" type="button">Masuk</button>
-    </div>
-
-    <div class="card" id="appCard" style="display:none;">
-      <div class="row">
+  <!-- LOGIN -->
+  <section class="auth-wrap" id="authScreen">
+    <div class="auth-card">
+      <div class="brand">
+        <div class="brand-mark">SL</div>
         <div>
-          <h1 id="activeUser">Staf</h1>
-          <p class="sub" id="activeRole" style="margin:0;">Peran</p>
+          <h1>Static Line Coffee</h1>
+          <p>Operational Login • Absensi, Shift &amp; KPI</p>
         </div>
-        <span class="badge" id="clockBadge">--:--</span>
       </div>
 
-      <form id="opsForm">
-        <label for="reportType">Jenis Laporan</label>
-        <select id="reportType">
-          <option value="absensi_masuk">Absensi Masuk</option>
-          <option value="absensi_pulang">Absensi Pulang</option>
-          <option value="laporan_opening">Checklist Opening</option>
-          <option value="laporan_closing">Checklist Closing</option>
-          <option value="kpi_harian">Laporan KPI Harian</option>
+      <form id="loginForm">
+        <label for="username">Username</label>
+        <input id="username" type="text" autocomplete="username" placeholder="misal: nadira / latifah / asyrafa / owner" required />
+
+        <label for="password">PIN / Password</label>
+        <input id="password" type="password" autocomplete="current-password" placeholder="Masukkan PIN atau password" required />
+
+        <label for="roleSelect">Peran</label>
+        <select id="roleSelect">
+          <option value="Barista">Barista</option>
+          <option value="Cashier">Cashier</option>
+          <option value="Kitchen">Kitchen</option>
+          <option value="Head Bar">Head Bar</option>
+          <option value="SPV / Ops">SPV / Ops</option>
+          <option value="Owner">Owner</option>
         </select>
 
-        <label for="notes">Catatan / Ringkasan KPI</label>
-        <textarea id="notes" placeholder="Tulis catatan shift, stok, atau kendala..."></textarea>
-
-        <label for="photoInput">Foto Bukti (Kamera / Galeri)</label>
-        <input id="photoInput" type="file" accept="image/*" capture="environment" />
-        <img id="photoPreview" class="preview" alt="Preview foto" />
-
-        <button id="submitBtn" type="submit">Kirim Laporan</button>
-        <div id="statusMsg" class="msg"></div>
+        <button class="btn btn-primary" type="submit">Masuk ke Portal</button>
+        <div class="msg" id="authMsg"></div>
       </form>
-
-      <button id="logoutBtn" type="button" class="link-btn">Ganti Akun / Keluar</button>
     </div>
+  </section>
+
+  <!-- MAIN PORTAL -->
+  <div id="portalScreen" style="display:none;">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="user-chip">
+          <strong id="dispUser">-</strong> • <span id="dispRole">-</span> • <span id="dispClock">--:--</span>
+        </div>
+        <button class="btn btn-ghost" id="logoutBtn" type="button">Keluar</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="absensi" type="button">Absensi &amp; Foto</button>
+        <button class="tab-btn" data-tab="kpi" type="button">Checklist &amp; KPI</button>
+        <button class="tab-btn" data-tab="riwayat" type="button">Riwayat</button>
+      </div>
+
+      <!-- TAB 1: ABSENSI -->
+      <section class="card tab-panel" id="tab-absensi">
+        <h2>Absensi &amp; Bukti Shift</h2>
+        <p class="hint">Data dan foto otomatis dikompres lalu dikirim ke Google Sheets &amp; Drive.</p>
+
+        <form id="absensiForm">
+          <div class="grid-2">
+            <div>
+              <label for="absenType">Tipe Absensi</label>
+              <select id="absenType">
+                <option value="absensi_masuk">Absensi Masuk</option>
+                <option value="absensi_pulang">Absensi Pulang</option>
+                <option value="foto_area">Dokumentasi Area / Bar</option>
+              </select>
+            </div>
+            <div>
+              <label for="areaShift">Area / Shift</label>
+              <select id="areaShift">
+                <option value="Lantai 1 - Bar & Kasir">Lantai 1 - Bar &amp; Kasir</option>
+                <option value="Kitchen">Kitchen</option>
+                <option value="Lantai 2 - Smoking / Office">Lantai 2 - Smoking / Office</option>
+                <option value="Rooftop">Rooftop</option>
+              </select>
+            </div>
+          </div>
+
+          <label for="absenNote">Catatan</label>
+          <textarea id="absenNote" placeholder="Contoh: Shift pagi siap, mesin espresso normal..."></textarea>
+
+          <label for="absenPhoto">Foto Bukti</label>
+          <input id="absenPhoto" type="file" accept="image/*" capture="environment" />
+          <img id="absenPreview" class="preview" alt="Preview foto" />
+
+          <button class="btn btn-primary" id="absenSubmit" type="submit">Kirim Absensi</button>
+          <div class="msg" id="absenMsg"></div>
+        </form>
+      </section>
+
+      <!-- TAB 2: CHECKLIST & KPI -->
+      <section class="card tab-panel" id="tab-kpi" style="display:none;">
+        <h2>Checklist Shift &amp; KPI Harian</h2>
+        <p class="hint">Centang poin utama lalu kirim ringkasan KPI.</p>
+
+        <form id="kpiForm">
+          <div class="grid-2">
+            <div>
+              <label for="kpiMode">Mode Checklist</label>
+              <select id="kpiMode">
+                <option value="laporan_opening">Opening Checklist</option>
+                <option value="laporan_closing">Closing Checklist</option>
+                <option value="kpi_harian">KPI Harian</option>
+              </select>
+            </div>
+            <div>
+              <label for="kpiScore">Skor Kebersihan / SOP (1-100)</label>
+              <input id="kpiScore" type="number" min="0" max="100" value="95" />
+            </div>
+          </div>
+
+          <div class="check-list">
+            <label class="check-item"><input type="checkbox" class="chk" value="Grinder & espresso kalibrasi" /> Grinder &amp; espresso kalibrasi</label>
+            <label class="check-item"><input type="checkbox" class="chk" value="Stok susu, gula aren & cup dicek" /> Stok susu, gula aren &amp; cup dicek</label>
+            <label class="check-item"><input type="checkbox" class="chk" value="Area kasir & POS sinkron" /> Area kasir &amp; POS sinkron</label>
+            <label class="check-item"><input type="checkbox" class="chk" value="Sanitasi bar, kitchen & lantai selesai" /> Sanitasi bar, kitchen &amp; lantai selesai</label>
+          </div>
+
+          <label for="kpiNote">Catatan KPI / Kendala</label>
+          <textarea id="kpiNote" placeholder="Ringkasan transaksi, komplain, atau restock mendesak..."></textarea>
+
+          <button class="btn btn-primary" id="kpiSubmit" type="submit">Kirim Checklist &amp; KPI</button>
+          <div class="msg" id="kpiMsg"></div>
+        </form>
+      </section>
+
+      <!-- TAB 3: RIWAYAT -->
+      <section class="card tab-panel" id="tab-riwayat" style="display:none;">
+        <h2>Riwayat Pengiriman (Perangkat Ini)</h2>
+        <p class="hint">Catatan lokal untuk memastikan laporan terakhir sudah terkirim.</p>
+        <div id="historyList"></div>
+      </section>
+    </main>
   </div>
 
   <script>
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzck4k9uL1yJFy4DnIEtB-THDb4BBwklcT0w7GUWboNWZ4qmzh9ntJYU1cenIT1jx4g/exec';
 
-    const loginCard = document.getElementById('loginCard');
-    const appCard = document.getElementById('appCard');
-    const staffNameEl = document.getElementById('staffName');
-    const staffRoleEl = document.getElementById('staffRole');
-    const activeUserEl = document.getElementById('activeUser');
-    const activeRoleEl = document.getElementById('activeRole');
-    const clockBadgeEl = document.getElementById('clockBadge');
-    const photoInput = document.getElementById('photoInput');
-    const photoPreview = document.getElementById('photoPreview');
-    const statusMsg = document.getElementById('statusMsg');
-    const submitBtn = document.getElementById('submitBtn');
+    // Daftar akun dasar (bisa disesuaikan; validasi ketat tetap di backend Apps Script bila perlu)
+    const STAFF_ACCOUNTS = {
+      owner:   { pin: '2026', role: 'Owner' },
+      nadira:  { pin: '1234', role: 'Head Bar' },
+      latifah: { pin: '1234', role: 'Cashier' },
+      asyrafa: { pin: '1234', role: 'Kitchen' }
+    };
+
+    const authScreen = document.getElementById('authScreen');
+    const portalScreen = document.getElementById('portalScreen');
+    const authMsg = document.getElementById('authMsg');
+    const dispUser = document.getElementById('dispUser');
+    const dispRole = document.getElementById('dispRole');
+    const dispClock = document.getElementById('dispClock');
+    const absenPhoto = document.getElementById('absenPhoto');
+    const absenPreview = document.getElementById('absenPreview');
 
     let rawPhotoDataUrl = '';
 
     function updateClock() {
       const now = new Date();
-      clockBadgeEl.textContent = now.toLocaleTimeString('id-ID', {
-        timeZone: 'Asia/Jakarta',
-        hour: '2-digit',
-        minute: '2-digit'
+      dispClock.textContent = now.toLocaleTimeString('id-ID', {
+        timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit'
       }) + ' WIB';
     }
     setInterval(updateClock, 1000);
     updateClock();
 
-    function syncSession() {
-      const saved = JSON.parse(localStorage.getItem('sl_ops_user') || 'null');
-      if (saved && saved.user) {
-        activeUserEl.textContent = saved.user;
-        activeRoleEl.textContent = saved.role;
-        loginCard.style.display = 'none';
-        appCard.style.display = 'block';
+    function getSession() {
+      try { return JSON.parse(localStorage.getItem('sl_session') || 'null'); }
+      catch { return null; }
+    }
+
+    function renderSession() {
+      const s = getSession();
+      if (s && s.username) {
+        dispUser.textContent = s.username;
+        dispRole.textContent = s.role;
+        authScreen.style.display = 'none';
+        portalScreen.style.display = 'block';
+        renderHistory();
       } else {
-        loginCard.style.display = 'block';
-        appCard.style.display = 'none';
+        authScreen.style.display = 'flex';
+        portalScreen.style.display = 'none';
       }
     }
 
-    document.getElementById('loginBtn').addEventListener('click', () => {
-      const user = staffNameEl.value.trim();
-      const role = staffRoleEl.value;
-      if (!user) {
-        alert('Isi nama staf terlebih dahulu.');
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const username = document.getElementById('username').value.trim().toLowerCase();
+      const password = document.getElementById('password').value.trim();
+      const roleSelect = document.getElementById('roleSelect').value;
+
+      authMsg.className = 'msg';
+      authMsg.style.display = 'none';
+
+      const acc = STAFF_ACCOUNTS[username];
+      if (acc) {
+        if (acc.pin !== password) {
+          authMsg.textContent = 'PIN / password tidak sesuai untuk username tersebut.';
+          authMsg.className = 'msg err';
+          return;
+        }
+        localStorage.setItem('sl_session', JSON.stringify({ username, role: acc.role }));
+      } else if (password.length >= 4) {
+        // Fallback staf baru agar tetap bisa masuk jika belum terdaftar di daftar lokal
+        localStorage.setItem('sl_session', JSON.stringify({ username, role: roleSelect }));
+      } else {
+        authMsg.textContent = 'Masukkan username dan minimal 4 karakter PIN/password.';
+        authMsg.className = 'msg err';
         return;
       }
-      localStorage.setItem('sl_ops_user', JSON.stringify({ user, role }));
-      syncSession();
+      renderSession();
     });
 
     document.getElementById('logoutBtn').addEventListener('click', () => {
-      localStorage.removeItem('sl_ops_user');
+      localStorage.removeItem('sl_session');
       rawPhotoDataUrl = '';
-      photoPreview.style.display = 'none';
-      syncSession();
+      absenPreview.style.display = 'none';
+      renderSession();
     });
 
-    photoInput.addEventListener('change', (e) => {
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-panel').forEach(p => {
+          p.style.display = p.id === 'tab-' + target ? 'block' : 'none';
+        });
+        if (target === 'riwayat') renderHistory();
+      });
+    });
+
+    // Photo preview
+    absenPhoto.addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) {
         rawPhotoDataUrl = '';
-        photoPreview.style.display = 'none';
+        absenPreview.style.display = 'none';
         return;
       }
       const reader = new FileReader();
       reader.onload = () => {
         rawPhotoDataUrl = reader.result;
-        photoPreview.src = rawPhotoDataUrl;
-        photoPreview.style.display = 'block';
+        absenPreview.src = rawPhotoDataUrl;
+        absenPreview.style.display = 'block';
       };
       reader.readAsDataURL(file);
     });
@@ -187,6 +374,30 @@
       });
     }
 
+    function saveHistory(entry) {
+      const list = JSON.parse(localStorage.getItem('sl_history') || '[]');
+      list.unshift(entry);
+      localStorage.setItem('sl_history', JSON.stringify(list.slice(0, 30)));
+    }
+
+    function renderHistory() {
+      const list = JSON.parse(localStorage.getItem('sl_history') || '[]');
+      const box = document.getElementById('historyList');
+      if (!list.length) {
+        box.innerHTML = '<p class="hint">Belum ada pengiriman tercatat di perangkat ini.</p>';
+        return;
+      }
+      box.innerHTML = list.map(item => `
+        <div class="log-item">
+          <div class="log-meta">
+            <span><strong>${item.type}</strong> • ${item.user} (${item.role})</span>
+            <span>${item.time}</span>
+          </div>
+          <div>${item.summary || '-'}</div>
+        </div>
+      `).join('');
+    }
+
     async function sendToOwnerDB(type, user, role, data, rawPhoto = '') {
       const photoBase64 = await compressPhoto(rawPhoto);
       await fetch(APPS_SCRIPT_URL, {
@@ -202,33 +413,68 @@
           photoBase64
         })
       });
+      saveHistory({
+        type,
+        user,
+        role,
+        time: new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }),
+        summary: data.notes || data.area || `Score ${data.score ?? '-'}`
+      });
     }
 
-    document.getElementById('opsForm').addEventListener('submit', async (e) => {
+    document.getElementById('absensiForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const saved = JSON.parse(localStorage.getItem('sl_ops_user') || 'null');
-      if (!saved) return;
+      const s = getSession();
+      if (!s) return;
+      const btn = document.getElementById('absenSubmit');
+      const msg = document.getElementById('absenMsg');
+      const type = document.getElementById('absenType').value;
+      const area = document.getElementById('areaShift').value;
+      const notes = document.getElementById('absenNote').value.trim();
 
-      const type = document.getElementById('reportType').value;
-      const notes = document.getElementById('notes').value.trim();
-
-      submitBtn.disabled = true;
-      statusMsg.className = 'msg';
-      statusMsg.style.display = 'none';
-
+      btn.disabled = true;
+      msg.className = 'msg';
+      msg.style.display = 'none';
       try {
-        await sendToOwnerDB(type, saved.user, saved.role, { notes }, rawPhotoDataUrl);
-        statusMsg.textContent = 'Laporan terkirim. Cek Google Sheet & Drive untuk memastikan masuk.';
-        statusMsg.className = 'msg ok';
-        document.getElementById('notes').value = '';
-        photoInput.value = '';
+        await sendToOwnerDB(type, s.username, s.role, { area, notes }, rawPhotoDataUrl);
+        msg.textContent = 'Absensi terkirim. Cek Google Sheet & Drive.';
+        msg.className = 'msg ok';
+        document.getElementById('absenNote').value = '';
+        absenPhoto.value = '';
         rawPhotoDataUrl = '';
-        photoPreview.style.display = 'none';
+        absenPreview.style.display = 'none';
       } catch (err) {
-        statusMsg.textContent = 'Gagal mengirim: ' + err.message;
-        statusMsg.className = 'msg err';
+        msg.textContent = 'Gagal mengirim: ' + err.message;
+        msg.className = 'msg err';
       } finally {
-        submitBtn.disabled = false;
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('kpiForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const s = getSession();
+      if (!s) return;
+      const btn = document.getElementById('kpiSubmit');
+      const msg = document.getElementById('kpiMsg');
+      const type = document.getElementById('kpiMode').value;
+      const score = Number(document.getElementById('kpiScore').value || 0);
+      const notes = document.getElementById('kpiNote').value.trim();
+      const checks = Array.from(document.querySelectorAll('.chk:checked')).map(c => c.value);
+
+      btn.disabled = true;
+      msg.className = 'msg';
+      msg.style.display = 'none';
+      try {
+        await sendToOwnerDB(type, s.username, s.role, { score, checks, notes }, '');
+        msg.textContent = 'Checklist & KPI terkirim.';
+        msg.className = 'msg ok';
+        document.getElementById('kpiNote').value = '';
+      } catch (err) {
+        msg.textContent = 'Gagal mengirim: ' + err.message;
+        msg.className = 'msg err';
+      } finally {
+        btn.disabled = false;
       }
     });
 
@@ -238,7 +484,7 @@
       });
     }
 
-    syncSession();
+    renderSession();
   </script>
 </body>
 </html>
