@@ -45,7 +45,7 @@
       border-bottom: 1px solid var(--border); padding: 12px 16px;
     }
     .topbar-in {
-      max-width: 1020px; margin: 0 auto;
+      max-width: 1040px; margin: 0 auto;
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
     }
     .pill {
@@ -57,7 +57,7 @@
     .pill.warn { background: rgba(217,119,6,.18); border-color: var(--warn); color: #fcd34d; }
     .pill.err { background: rgba(220,38,38,.18); border-color: var(--err); color: #fca5a5; }
 
-    .container { max-width: 1020px; margin: 0 auto; padding: 16px; }
+    .container { max-width: 1040px; margin: 0 auto; padding: 16px; }
     .timeline-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
     @media (max-width: 640px) { .timeline-bar { grid-template-columns: 1fr; } }
     .slot {
@@ -105,6 +105,11 @@
     }
     .fine-banner.late { border-color: var(--err); background: rgba(220,38,38,.16); color: #fca5a5; }
     .fine-banner.ontime { border-color: var(--ok); background: rgba(22,163,74,.16); color: #86efac; }
+
+    .calib-preview {
+      white-space: pre-wrap; background: #0b0d10; border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; font-size: 12px; color: #e5e7eb; margin-top: 10px;
+    }
 
     .checks { display: grid; gap: 8px; margin-top: 8px; }
     .check {
@@ -185,6 +190,7 @@
         <button data-tab="so-bar" type="button">SO Bar (gr/pcs/ml)</button>
         <button data-tab="so-kitchen" type="button">SO Dapur (Manual)</button>
         <button data-tab="issue" type="button">Kendala</button>
+        <button data-tab="calib" type="button">Kalibrasi Espresso</button>
         <button data-tab="kpi-my" id="myKpiTabBtn" type="button">KPI Saya</button>
         <button data-tab="owner" id="ownerTabBtn" class="hidden" type="button">Dashboard Owner</button>
       </nav>
@@ -260,7 +266,7 @@
         </form>
       </section>
 
-      <!-- 3. STOCK OPNAME BAR (gram / pcs / ml) -->
+      <!-- 3. STOCK OPNAME BAR -->
       <section class="card tab hidden" id="tab-so-bar">
         <h2>Stock Opname Gudang Bar (gram / pcs / ml)</h2>
         <p class="sub">Khusus satuan <strong>gram</strong>, <strong>pcs</strong>, dan <strong>ml</strong>. Selisih (Fisik − Sistem) dihitung otomatis.</p>
@@ -277,7 +283,7 @@
         </form>
       </section>
 
-      <!-- 4. STOCK OPNAME DAPUR (WAJIB & MANUAL) -->
+      <!-- 4. STOCK OPNAME DAPUR -->
       <section class="card tab hidden" id="tab-so-kitchen">
         <h2>Stock Opname Dapur (Wajib • Tulis Manual)</h2>
         <p class="sub">Wajib diisi manual (nama item, satuan bebas, jumlah sistem, jumlah fisik).</p>
@@ -330,7 +336,63 @@
         </form>
       </section>
 
-      <!-- 6. KPI PRIVAT KARYAWAN (TIDAK TRANSPARAN ANTAR KARYAWAN) -->
+      <!-- 6. KALIBRASI ESPRESSO -->
+      <section class="card tab hidden" id="tab-calib">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+          <div>
+            <h2>Log Kalibrasi Espresso</h2>
+            <p class="sub" style="margin:0;">Catat parameter seduh, profil sensori, salin format teks, atau kirim ke Owner.</p>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-sec btn-sm" id="fillSampleCalib" type="button">Isi Contoh Shaka</button>
+            <button class="btn btn-sec btn-sm" id="copyCalibBtn" type="button">Salin Format</button>
+          </div>
+        </div>
+        <form id="calibForm">
+          <div class="grid-3">
+            <div><label for="calDateLabel">Tanggal &amp; Sesi</label><input id="calDateLabel" type="text" value="Rabu, 30 Desember 2026 (Pagi)" required /></div>
+            <div><label for="calBarista">Barista on Duty</label><input id="calBarista" type="text" value="Aina" required /></div>
+            <div><label for="calBeans">Beans / Roast Date</label><input id="calBeans" type="text" value="Shaka/ 05,12,2026" required /></div>
+          </div>
+          <div class="grid-3">
+            <div><label for="calTemp">Water Temp (°C)</label><input id="calTemp" type="number" step="0.5" value="93" /></div>
+            <div><label for="calDose">Dose In (gram)</label><input id="calDose" type="number" step="0.1" value="18" /></div>
+            <div><label for="calYield">Yield Out (ml)</label><input id="calYield" type="number" step="0.5" value="61" /></div>
+          </div>
+          <div class="grid-3">
+            <div><label for="calBaseline">Baseline</label><input id="calBaseline" type="text" value="1 : 2" /></div>
+            <div><label for="calRatio">Brew Ratio</label><input id="calRatio" type="text" value="1 : 3" /></div>
+            <div><label for="calTime">Extraction Time (detik)</label><input id="calTime" type="number" value="26" /></div>
+          </div>
+          <div class="grid-2">
+            <div><label for="calGrind">Grind Size</label><input id="calGrind" type="text" value="1 gear" /></div>
+            <div>
+              <label for="calStatus">Status Evaluasi</label>
+              <select id="calStatus">
+                <option value="PASS" selected>PASS</option>
+                <option value="ADJUST">ADJUST</option>
+                <option value="FAIL">FAIL</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div><label for="calBody">Body</label><input id="calBody" type="text" value="Medium" /></div>
+            <div><label for="calAcidity">Acidity</label><input id="calAcidity" type="text" value="4B" /></div>
+            <div><label for="calSweetness">Sweetness</label><input id="calSweetness" type="text" value="medium + brown sugar" /></div>
+          </div>
+          <div class="grid-2">
+            <div><label for="calBitterness">Bitterness</label><input id="calBitterness" type="text" value="Balanced + choco" /></div>
+            <div><label for="calAftertaste">Aftertaste</label><input id="calAftertaste" type="text" value="short — clean" /></div>
+          </div>
+          <label for="calAction">Catatan / Action</label>
+          <input id="calAction" type="text" value="-" />
+          <div class="calib-preview" id="calibPreview"></div>
+          <button class="btn btn-primary" type="submit">Kirim Log Kalibrasi</button>
+          <div id="calibMsg" class="msg hidden"></div>
+        </form>
+      </section>
+
+      <!-- 7. KPI PRIVAT KARYAWAN -->
       <section class="card tab hidden" id="tab-kpi-my">
         <h2>KPI Akhir Bulan Saya (Privat)</h2>
         <p class="sub">Hanya menampilkan hasil penilaian milik akun Anda sendiri yang diinput oleh Owner.</p>
@@ -352,12 +414,12 @@
         </div>
       </section>
 
-      <!-- 7. DASHBOARD OWNER -->
+      <!-- 8. DASHBOARD OWNER -->
       <section class="card tab hidden" id="tab-owner">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
           <div>
             <h2>Dashboard Owner</h2>
-            <p class="sub" style="margin:0;">Pantau absensi, denda telat, SO Bar &amp; Dapur, kendala, dan input KPI per akun.</p>
+            <p class="sub" style="margin:0;">Pantau absensi, denda telat, SO Bar &amp; Dapur, kendala, kalibrasi, dan input KPI per akun.</p>
           </div>
           <div style="display:flex; gap:8px;">
             <button class="btn btn-sec btn-sm" id="exportCsvBtn" type="button">Export CSV</button>
@@ -372,7 +434,6 @@
           <div class="stat"><div class="num" id="sumKpi">0</div><div class="lbl">KPI Tersimpan</div></div>
         </div>
 
-        <!-- Form Input KPI 1 per 1 oleh Owner -->
         <div class="card" style="background:var(--card2); margin-top:12px;">
           <h2 style="font-size:14px;">Input KPI Akhir Bulan (1 per 1 per Akun)</h2>
           <form id="ownerKpiForm">
@@ -425,6 +486,7 @@
           <option value="so_bar">SO Bar (gr/pcs/ml)</option>
           <option value="so_kitchen">SO Dapur (Manual)</option>
           <option value="kendala">Kendala</option>
+          <option value="kalibrasi_espresso">Kalibrasi Espresso</option>
           <option value="kpi_bulanan">KPI Akhir Bulan</option>
         </select>
 
@@ -460,9 +522,9 @@
     const SHIFT_START_MIN = 15 * 60; // 15:00
     const FINE_PER_MIN    = 2000;    // 15:01 = Rp 2.000
 
-    const LS_SESSION = 'sl_v4_session';
-    const LS_LOGS    = 'sl_v4_logs';
-    const LS_KPI     = 'sl_v4_kpi_private'; // dikunci per username
+    const LS_SESSION = 'sl_v5_session';
+    const LS_LOGS    = 'sl_v5_logs';
+    const LS_KPI     = 'sl_v5_kpi_private';
 
     let session = null;
 
@@ -620,7 +682,6 @@
       `).join('') || '<tr><td colspan="5">Belum ada data.</td></tr>';
     }
 
-    // SO Bar rows (gram / pcs / ml)
     function addBarRow(name = '', unit = 'gram', sysQty = '', physQty = '') {
       const div = document.createElement('div');
       div.className = 'so-row';
@@ -639,7 +700,6 @@
       document.getElementById('soBarRows').appendChild(div);
     }
 
-    // SO Kitchen rows (manual bebas)
     function addKitchenRow(name = '', unit = '', sysQty = '', physQty = '') {
       const div = document.createElement('div');
       div.className = 'so-row';
@@ -750,7 +810,7 @@
       e.target.reset();
     });
 
-    // SO Bar submit
+    // SO Bar
     document.getElementById('soBarForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const rows = Array.from(document.querySelectorAll('#soBarRows .so-row')).map(r => {
@@ -770,7 +830,7 @@
       document.getElementById('soBarNote').value = '';
     });
 
-    // SO Kitchen submit
+    // SO Kitchen
     document.getElementById('soKitchenForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const rows = Array.from(document.querySelectorAll('#soKitchenRows .so-row')).map(r => {
@@ -790,7 +850,7 @@
       document.getElementById('soKitchenNote').value = '';
     });
 
-    // Kendala submit
+    // Kendala
     document.getElementById('issueForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const area = document.getElementById('issueArea').value;
@@ -804,7 +864,98 @@
       e.target.reset();
     });
 
-    // Owner KPI 1 per 1 ke akun karyawan
+    // Kalibrasi Espresso
+    function getCalibValues() {
+      return {
+        dateLabel: document.getElementById('calDateLabel').value.trim(),
+        barista: document.getElementById('calBarista').value.trim(),
+        beans: document.getElementById('calBeans').value.trim(),
+        temp: document.getElementById('calTemp').value.trim(),
+        dose: document.getElementById('calDose').value.trim(),
+        yieldOut: document.getElementById('calYield').value.trim(),
+        baseline: document.getElementById('calBaseline').value.trim(),
+        ratio: document.getElementById('calRatio').value.trim(),
+        timeSec: document.getElementById('calTime').value.trim(),
+        grind: document.getElementById('calGrind').value.trim(),
+        body: document.getElementById('calBody').value.trim(),
+        acidity: document.getElementById('calAcidity').value.trim(),
+        sweetness: document.getElementById('calSweetness').value.trim(),
+        bitterness: document.getElementById('calBitterness').value.trim(),
+        aftertaste: document.getElementById('calAftertaste').value.trim(),
+        status: document.getElementById('calStatus').value,
+        action: document.getElementById('calAction').value.trim() || '-'
+      };
+    }
+    function buildCalibrationText(v) {
+      return [
+        `LOG KALIBRASI ESPRESSO — ${v.dateLabel}`,
+        `Barista on Duty: ${v.barista}`,
+        `Beans / Roast Date: ${v.beans}`,
+        ``,
+        `[BREWING PARAMETER]`,
+        `- Water Temperature : ${v.temp}°C`,
+        `- Dose (In)         : ${v.dose} gram`,
+        `- Yield (Out)       : ${v.yieldOut} ml (baseline ${v.baseline})`,
+        `- Brew Ratio        : ${v.ratio}`,
+        `- Extraction Time   : ${v.timeSec} detik`,
+        `- Grind Size        : [${v.grind}]`,
+        ``,
+        `[SENSORY PROFILE]`,
+        `- Body              : [${v.body}]`,
+        `- Acidity           : [${v.acidity}]`,
+        `- Sweetness         : [${v.sweetness}]`,
+        `- Bitterness        : [${v.bitterness}]`,
+        `- Aftertaste        : [${v.aftertaste}]`,
+        ``,
+        `[EVALUASI & TINDAK LANJUT]`,
+        `- Status            : [${v.status}]`,
+        `- Catatan / Action  : ${v.action}`
+      ].join('\n');
+    }
+    function refreshCalibPreview() {
+      const el = document.getElementById('calibPreview');
+      if (el) el.textContent = buildCalibrationText(getCalibValues());
+    }
+    document.querySelectorAll('#calibForm input, #calibForm select').forEach(el => {
+      el.addEventListener('input', refreshCalibPreview);
+      el.addEventListener('change', refreshCalibPreview);
+    });
+    document.getElementById('fillSampleCalib').addEventListener('click', () => {
+      document.getElementById('calDateLabel').value = 'Rabu, 30 Desember 2026 (Pagi)';
+      document.getElementById('calBarista').value = 'Aina';
+      document.getElementById('calBeans').value = 'Shaka/ 05,12,2026';
+      document.getElementById('calTemp').value = '93';
+      document.getElementById('calDose').value = '18';
+      document.getElementById('calYield').value = '61';
+      document.getElementById('calBaseline').value = '1 : 2';
+      document.getElementById('calRatio').value = '1 : 3';
+      document.getElementById('calTime').value = '26';
+      document.getElementById('calGrind').value = '1 gear';
+      document.getElementById('calBody').value = 'Medium';
+      document.getElementById('calAcidity').value = '4B';
+      document.getElementById('calSweetness').value = 'medium + brown sugar';
+      document.getElementById('calBitterness').value = 'Balanced + choco';
+      document.getElementById('calAftertaste').value = 'short — clean';
+      document.getElementById('calStatus').value = 'PASS';
+      document.getElementById('calAction').value = '-';
+      refreshCalibPreview();
+    });
+    document.getElementById('copyCalibBtn').addEventListener('click', async () => {
+      await navigator.clipboard?.writeText(buildCalibrationText(getCalibValues()));
+      showMsg(document.getElementById('calibMsg'), 'Format kalibrasi disalin.', true);
+    });
+    document.getElementById('calibForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = getCalibValues();
+      const formattedText = buildCalibrationText(v);
+      const date = todayWIB(), time = nowTimeWIB();
+      await postBackend({ type: 'kalibrasi_espresso', user: session.username, role: session.role, date, time, data: { ...v, formattedText } });
+      saveLog({ date, time, username: session.username, type: 'kalibrasi_espresso', status: v.status, statusClass: v.status === 'PASS' ? 'ok' : 'warn', summary: `${v.beans} • ${v.dose}g/${v.yieldOut}ml (${v.timeSec}s) • ${v.barista}` });
+      showMsg(document.getElementById('calibMsg'), 'Log kalibrasi espresso terkirim.', true);
+    });
+    refreshCalibPreview();
+
+    // Owner KPI 1 per 1
     document.getElementById('ownerKpiForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const target = document.getElementById('kpiTarget').value;
