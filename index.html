@@ -129,6 +129,21 @@
     .stat { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
     .stat .num { font-size: 20px; font-weight: 800; color: var(--accent2); }
     .stat .lbl { font-size: 11px; color: var(--muted); }
+
+    .fine-banner {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card2); font-size: 13px;
+    }
+    .fine-banner.late {
+      border-color: var(--err); background: rgba(220,38,38,.16); color: #fca5a5;
+    }
+    .fine-banner.ontime {
+      border-color: var(--ok); background: rgba(22,163,74,.16); color: #86efac;
+    }
+    .calib-preview {
+      white-space: pre-wrap; background: #0b0d10; border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; font-size: 12px; color: #e5e7eb; margin-top: 10px;
+    }
   </style>
 </head>
 <body>
@@ -144,14 +159,14 @@
       </div>
       <form id="loginForm">
         <label for="loginUser">Username</label>
-        <input id="loginUser" type="text" autocomplete="username" placeholder="owner / nadira / latifah / asyrafa" required />
+        <input id="loginUser" type="text" autocomplete="username" placeholder="manda / aina / nadira / owner" required />
         <label for="loginPass">Password / PIN</label>
         <input id="loginPass" type="password" autocomplete="current-password" placeholder="Masukkan password" required />
         <button class="btn btn-primary" type="submit">Masuk</button>
         <div id="loginMsg" class="msg err hidden"></div>
       </form>
       <p class="sub" style="margin-top:12px;">
-        Akun awal: <code>owner</code> (<code>owner2026</code>), <code>nadira</code> (<code>1234</code>), <code>latifah</code> (<code>1234</code>), <code>asyrafa</code> (<code>1234</code>).
+        Akses khusus tim Static Line Coffee (manda, aina, nadira, owner).
       </p>
     </div>
   </section>
@@ -180,18 +195,19 @@
 
       <!-- Navigasi -->
       <nav class="nav" id="navTabs">
-        <button class="active" data-tab="absen" type="button">Absensi & Jadwal</button>
-        <button data-tab="clean" type="button">Kebersihan</button>
-        <button data-tab="so" type="button">Stock Opname (Manual)</button>
-        <button data-tab="issue" type="button">Kendala</button>
+        <button class="staff-only active" data-tab="absen" type="button">Absensi & Jadwal</button>
+        <button class="staff-only" data-tab="clean" type="button">Kebersihan</button>
+        <button class="staff-only" data-tab="so" type="button">Stock Opname (Manual)</button>
+        <button class="staff-only" data-tab="issue" type="button">Kendala</button>
+        <button class="staff-only" data-tab="calib" type="button">Kalibrasi Espresso</button>
         <button data-tab="kpi" type="button">KPI Akhir Bulan</button>
-        <button data-tab="owner" id="ownerTabBtn" class="hidden" type="button">Dashboard Owner</button>
+        <button data-tab="owner" id="ownerTabBtn" class="hidden" type="button">Hasil Karyawan (Owner)</button>
       </nav>
 
       <!-- 1. ABSENSI & JADWAL -->
-      <section class="card tab" id="tab-absen">
+      <section class="card tab staff-only" id="tab-absen">
         <h2>Absensi Real Foto & Laporan Waktu Kunci</h2>
-        <p class="sub">Foto wajib diambil langsung dari kamera. Indikator <strong>HADIR</strong> otomatis aktif setelah foto terverifikasi & terkirim.</p>
+        <p class="sub">Foto wajib diambil langsung dari kamera. Indikator <strong>HADIR</strong> otomatis aktif setelah terkirim. Masuk <strong>15.00</strong>; absen <strong>15.01</strong> sudah kena denda <strong>Rp 2.000/menit</strong>.</p>
         <form id="absenForm">
           <div class="grid-3">
             <div>
@@ -207,7 +223,8 @@
               <label for="absenShift">Area Tugas</label>
               <select id="absenShift">
                 <option value="Bar & Kasir (Lt.1)">Bar & Kasir (Lt.1)</option>
-                <option value="Kitchen">Kitchen</option>
+                <option value="Kitchen & Bar">Kitchen & Bar</option>
+                <option value="Head Bar / Area Bar">Head Bar / Area Bar</option>
                 <option value="Smoking / Office (Lt.2)">Smoking / Office (Lt.2)</option>
                 <option value="Rooftop">Rooftop</option>
               </select>
@@ -218,6 +235,7 @@
             </div>
           </div>
           <img id="absenPreview" class="preview hidden" alt="Preview absensi" />
+          <div class="fine-banner" id="fineIndicator"></div>
           <label for="absenNote">Catatan</label>
           <textarea id="absenNote" placeholder="Contoh: Masuk tepat waktu, gerbang sudah dibuka & lampu nyala..."></textarea>
           <button class="btn btn-primary" type="submit">Kirim Absensi & Aktifkan Hadir</button>
@@ -226,7 +244,7 @@
       </section>
 
       <!-- 2. KEBERSIHAN -->
-      <section class="card tab hidden" id="tab-clean">
+      <section class="card tab staff-only hidden" id="tab-clean">
         <h2>Laporan Kebersihan</h2>
         <p class="sub">Centang area yang sudah dibersihkan lalu lampirkan foto bukti.</p>
         <form id="cleanForm">
@@ -259,7 +277,7 @@
       </section>
 
       <!-- 3. STOCK OPNAME MANUAL -->
-      <section class="card tab hidden" id="tab-so">
+      <section class="card tab staff-only hidden" id="tab-so">
         <h2>Stock Opname Manual (Gudang Bar & Dapur)</h2>
         <p class="sub">Input manual bebas tanpa daftar baku—selisih (Fisik − Sistem) dihitung otomatis.</p>
         <form id="soForm">
@@ -291,7 +309,7 @@
       </section>
 
       <!-- 4. KENDALA -->
-      <section class="card tab hidden" id="tab-issue">
+      <section class="card tab staff-only hidden" id="tab-issue">
         <h2>Pelaporan Kendala Operasional</h2>
         <p class="sub">Laporkan kerusakan alat, kehabisan stok, komplain tamu, atau kendala sistem ke Owner.</p>
         <form id="issueForm">
@@ -326,18 +344,127 @@
         </form>
       </section>
 
-      <!-- 5. KPI AKHIR BULAN -->
+      <!-- 5. KALIBRASI ESPRESSO -->
+      <section class="card tab staff-only hidden" id="tab-calib">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
+          <div>
+            <h2>Log Kalibrasi Espresso</h2>
+            <p class="sub" style="margin:0;">Catat parameter seduh, profil sensori, lalu salin format teks atau kirim ke Owner.</p>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-sec btn-sm" id="fillSampleCalib" type="button">Isi Contoh Shaka</button>
+            <button class="btn btn-sec btn-sm" id="copyCalibBtn" type="button">Salin Format</button>
+          </div>
+        </div>
+
+        <form id="calibForm">
+          <div class="grid-3">
+            <div>
+              <label for="calDateLabel">Tanggal & Sesi</label>
+              <input id="calDateLabel" type="text" value="Rabu, 30 Desember 2026 (Pagi)" required />
+            </div>
+            <div>
+              <label for="calBarista">Barista on Duty</label>
+              <input id="calBarista" type="text" value="Aina" required />
+            </div>
+            <div>
+              <label for="calBeans">Beans / Roast Date</label>
+              <input id="calBeans" type="text" value="Shaka/ 05,12,2026" required />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div>
+              <label for="calTemp">Water Temperature (°C)</label>
+              <input id="calTemp" type="number" step="0.5" value="93" />
+            </div>
+            <div>
+              <label for="calDose">Dose In (gram)</label>
+              <input id="calDose" type="number" step="0.1" value="18" />
+            </div>
+            <div>
+              <label for="calYield">Yield Out (ml)</label>
+              <input id="calYield" type="number" step="0.5" value="61" />
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div>
+              <label for="calBaseline">Baseline</label>
+              <input id="calBaseline" type="text" value="1 : 2" />
+            </div>
+            <div>
+              <label for="calRatio">Brew Ratio</label>
+              <input id="calRatio" type="text" value="1 : 3" />
+            </div>
+            <div>
+              <label for="calTime">Extraction Time (detik)</label>
+              <input id="calTime" type="number" value="26" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="calGrind">Grind Size</label>
+              <input id="calGrind" type="text" value="1 gear" />
+            </div>
+            <div>
+              <label for="calStatus">Status Evaluasi</label>
+              <select id="calStatus">
+                <option value="PASS" selected>PASS</option>
+                <option value="ADJUST">ADJUST</option>
+                <option value="FAIL">FAIL</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div>
+              <label for="calBody">Body</label>
+              <input id="calBody" type="text" value="Medium" />
+            </div>
+            <div>
+              <label for="calAcidity">Acidity</label>
+              <input id="calAcidity" type="text" value="4B" />
+            </div>
+            <div>
+              <label for="calSweetness">Sweetness</label>
+              <input id="calSweetness" type="text" value="medium + brown sugar" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="calBitterness">Bitterness</label>
+              <input id="calBitterness" type="text" value="Balanced + choco" />
+            </div>
+            <div>
+              <label for="calAftertaste">Aftertaste</label>
+              <input id="calAftertaste" type="text" value="short — clean" />
+            </div>
+          </div>
+
+          <label for="calAction">Catatan / Action</label>
+          <input id="calAction" type="text" value="-" />
+
+          <div class="calib-preview" id="calibPreview"></div>
+          <button class="btn btn-primary" type="submit">Kirim Log Kalibrasi</button>
+          <div id="calibMsg" class="msg hidden"></div>
+        </form>
+      </section>
+
+      <!-- 6. KPI AKHIR BULAN -->
       <section class="card tab hidden" id="tab-kpi">
         <h2>Penilaian KPI Akhir Bulan</h2>
-        <p class="sub">Evaluasi bulanan: Speed Pembuatan, Kebersihan, Upselling, Ketepatan Waktu (15.00 / 15.30 / 22.45), dan SOP.</p>
+        <p class="sub">Evaluasi bulanan: Speed Pembuatan, Kebersihan, Upselling, dan Disiplin/SOP.</p>
         <form id="kpiForm">
           <div class="grid-3">
             <div>
               <label for="kpiStaff">Karyawan Dinilai</label>
               <select id="kpiStaff">
+                <option value="manda">manda (Kasir & Barista)</option>
+                <option value="aina">aina (Kitchen & Barista)</option>
                 <option value="nadira">nadira (Head Bar)</option>
-                <option value="latifah">latifah (Cashier)</option>
-                <option value="asyrafa">asyrafa (Kitchen)</option>
               </select>
             </div>
             <div>
@@ -367,7 +494,7 @@
             <div class="stat"><div class="num" id="kpiAvg">86.3</div><div class="lbl">Rata-rata KPI</div></div>
             <div class="stat"><div class="num" id="kpiGrade">B+</div><div class="lbl">Grade</div></div>
             <div class="stat"><div class="num" id="kpiWeight">25%×4</div><div class="lbl">Bobot</div></div>
-            <div class="stat"><div class="num" id="kpiStatus">Review</div><div class="lbl">Status</div></div>
+            <div class="stat"><div class="num" id="kpiStatus">Lulus</div><div class="lbl">Status</div></div>
           </div>
           <label for="kpiNote">Catatan Evaluasi & Target Bulan Depan</label>
           <textarea id="kpiNote" placeholder="Contoh: Rata-rata pembuatan minuman < 90 detik, tingkatkan penawaran pastry/upsize..."></textarea>
@@ -376,12 +503,12 @@
         </form>
       </section>
 
-      <!-- 6. DASHBOARD OWNER -->
+      <!-- 7. HASIL KARYAWAN (OWNER) -->
       <section class="card tab hidden" id="tab-owner">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
           <div>
-            <h2>Dashboard Owner</h2>
-            <p class="sub" style="margin:0;">Pantau kehadiran real foto, gerbang 15.30, last order 22.45, stock opname, kendala, dan KPI.</p>
+            <h2>Hasil Karyawan (Owner View)</h2>
+            <p class="sub" style="margin:0;">Pantau kehadiran, denda telat (Rp 2.000/menit), gerbang 15.30, last order 22.45, opname, kendala, kalibrasi & KPI.</p>
           </div>
           <div style="display:flex; gap:8px;">
             <button class="btn btn-sec btn-sm" id="exportCsvBtn" type="button">Export CSV</button>
@@ -391,9 +518,9 @@
 
         <div class="kpi-stats" style="margin-top:12px;">
           <div class="stat"><div class="num" id="sumHadir">0</div><div class="lbl">Hadir Hari Ini</div></div>
+          <div class="stat"><div class="num" id="sumFine">Rp 0</div><div class="lbl">Total Denda Hari Ini</div></div>
           <div class="stat"><div class="num" id="sumIssue">0</div><div class="lbl">Laporan Kendala</div></div>
-          <div class="stat"><div class="num" id="sumSo">0</div><div class="lbl">Stock Opname</div></div>
-          <div class="stat"><div class="num" id="sumKpi">0</div><div class="lbl">KPI Tercatat</div></div>
+          <div class="stat"><div class="num" id="sumCalib">0</div><div class="lbl">Log Kalibrasi</div></div>
         </div>
 
         <label for="filterType">Filter Jenis Data</label>
@@ -405,6 +532,7 @@
           <option value="kebersihan">Kebersihan</option>
           <option value="stock_opname">Stock Opname</option>
           <option value="kendala">Kendala</option>
+          <option value="kalibrasi_espresso">Kalibrasi Espresso</option>
           <option value="kpi_bulanan">KPI Akhir Bulan</option>
         </select>
 
@@ -413,9 +541,9 @@
             <thead>
               <tr>
                 <th>Waktu</th>
-                <th>User</th>
+                <th>Karyawan</th>
                 <th>Jenis</th>
-                <th>Status</th>
+                <th>Status / Denda</th>
                 <th>Ringkasan</th>
               </tr>
             </thead>
@@ -429,16 +557,19 @@
   <script>
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzck4k9uL1yJFy4DnIEtB-THDb4BBwklcT0w7GUWboNWZ4qmzh9ntJYU1cenIT1jx4g/exec';
 
+    // Password/PIN tidak ditampilkan di UI; ganti nilai ini sebelum deploy produksi
     const USERS = {
-      owner:   { pass: 'owner2026', name: 'Owner Static Line', role: 'OWNER' },
-      nadira:  { pass: '1234',      name: 'Nadira (Head Bar)',   role: 'STAFF' },
-      latifah: { pass: '1234',      name: 'Latifah (Cashier)',   role: 'STAFF' },
-      asyrafa: { pass: '1234',      name: 'Asyrafa (Kitchen)',   role: 'STAFF' }
+      owner:  { pass: 'owner2026', name: 'Owner Static Line',      role: 'OWNER' },
+      manda:  { pass: '1234',      name: 'Manda (Kasir & Barista)',  role: 'STAFF' },
+      aina:   { pass: '1234',      name: 'Aina (Kitchen & Barista)', role: 'STAFF' },
+      nadira: { pass: '1234',      name: 'Nadira (Head Bar)',        role: 'STAFF' }
     };
 
-    const LS_SESSION = 'sl_v3_session';
-    const LS_LOGS    = 'sl_v3_logs';
+    const SHIFT_START_MIN = 15 * 60; // 15:00
+    const FINE_PER_MINUTE = 2000;    // Rp 2.000 / menit (15:01 = 1 menit -> Rp 2.000)
 
+    const LS_SESSION = 'sl_v4_session';
+    const LS_LOGS    = 'sl_v4_logs';
     let session = null;
 
     function todayWIB() {
@@ -447,18 +578,53 @@
     function nowTimeWIB() {
       return new Date().toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' });
     }
+    function getMinutesWIB(dateObj = new Date()) {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hour12: false
+      }).formatToParts(dateObj);
+      const h = Number(parts.find(p => p.type === 'hour').value);
+      const m = Number(parts.find(p => p.type === 'minute').value);
+      return h * 60 + m;
+    }
+    function calcLateFine(type = 'absensi_masuk', now = new Date()) {
+      if (type !== 'absensi_masuk') return { isLate: false, lateMinutes: 0, fineAmount: 0 };
+      const diff = getMinutesWIB(now) - SHIFT_START_MIN;
+      const lateMinutes = diff > 0 ? diff : 0;
+      return { isLate: lateMinutes > 0, lateMinutes, fineAmount: lateMinutes * FINE_PER_MINUTE };
+    }
+    function formatRupiah(num) {
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
     function getLogs() {
       try { return JSON.parse(localStorage.getItem(LS_LOGS) || '[]'); } catch { return []; }
     }
     function saveLog(entry) {
       const logs = getLogs();
       logs.unshift(entry);
-      localStorage.setItem(LS_LOGS, JSON.stringify(logs.slice(0, 300)));
+      localStorage.setItem(LS_LOGS, JSON.stringify(logs.slice(0, 400)));
     }
-
     function showMsg(el, text, isOk = true) {
       el.textContent = text;
       el.className = 'msg ' + (isOk ? 'ok' : 'err');
+    }
+
+    function renderFineIndicator() {
+      const box = document.getElementById('fineIndicator');
+      if (!box) return;
+      const jenis = document.getElementById('absenJenis').value;
+      const info = calcLateFine(jenis);
+      if (jenis !== 'absensi_masuk') {
+        box.className = 'fine-banner';
+        box.textContent = 'Info: Denda keterlambatan hanya berlaku untuk Absensi Masuk (target 15.00; 15.01 kena Rp 2.000/menit).';
+        return;
+      }
+      if (info.isLate) {
+        box.className = 'fine-banner late';
+        box.textContent = `INDIKATOR TELAT: Terlambat ${info.lateMinutes} menit dari 15.00 • Denda otomatis ${formatRupiah(info.fineAmount)} (Rp 2.000/menit).`;
+      } else {
+        box.className = 'fine-banner ontime';
+        box.textContent = 'TEPAT WAKTU (<= 15.00) • Denda Rp 0.';
+      }
     }
 
     function compressPhoto(file, maxWidth = 1024, quality = 0.72) {
@@ -521,16 +687,19 @@
       if (!session || session.role !== 'OWNER') return;
       const t = todayWIB();
       const logs = getLogs();
-      const todayHadir = new Set(logs.filter(l => l.date === t && l.type === 'absensi_masuk' && l.hasPhoto).map(l => l.username));
+      const todayLogs = logs.filter(l => l.date === t);
+      const todayHadir = new Set(todayLogs.filter(l => l.type === 'absensi_masuk' && l.hasPhoto).map(l => l.username));
+      const totalFineToday = todayLogs.reduce((acc, l) => acc + Number(l.fineAmount || 0), 0);
+
       document.getElementById('sumHadir').textContent = todayHadir.size;
+      document.getElementById('sumFine').textContent  = formatRupiah(totalFineToday);
       document.getElementById('sumIssue').textContent = logs.filter(l => l.type === 'kendala').length;
-      document.getElementById('sumSo').textContent    = logs.filter(l => l.type === 'stock_opname').length;
-      document.getElementById('sumKpi').textContent   = logs.filter(l => l.type === 'kpi_bulanan').length;
+      document.getElementById('sumCalib').textContent = logs.filter(l => l.type === 'kalibrasi_espresso').length;
 
       const filter = document.getElementById('filterType').value;
       const filtered = filter === 'ALL' ? logs : logs.filter(l => l.type === filter);
       const tbody = document.getElementById('ownerTableBody');
-      tbody.innerHTML = filtered.slice(0, 80).map(l => `
+      tbody.innerHTML = filtered.slice(0, 120).map(l => `
         <tr>
           <td>${l.date} ${l.time}</td>
           <td>${l.username}</td>
@@ -598,17 +767,25 @@
       const note = document.getElementById('absenNote').value.trim();
       const time = nowTimeWIB();
       const date = todayWIB();
-      const late = type === 'absensi_masuk' && time > '15.00';
-      const status = type === 'absensi_masuk' ? (late ? 'HADIR (TELAT)' : 'HADIR (TEPAT WAKTU)') : 'TERCATAT';
+      const fineInfo = calcLateFine(type);
+      const status = type === 'absensi_masuk'
+        ? (fineInfo.isLate ? `HADIR • TELAT ${fineInfo.lateMinutes}m (${formatRupiah(fineInfo.fineAmount)})` : 'HADIR • TEPAT WAKTU')
+        : 'TERCATAT';
 
       const photoBase64 = await compressPhoto(file);
-      await postBackend({ type, user: session.username, role: session.role, date, time, status, data: { area, note }, photoBase64 });
+      await postBackend({
+        type, user: session.username, role: session.role, date, time, status,
+        lateMinutes: fineInfo.lateMinutes, fineAmount: fineInfo.fineAmount,
+        data: { area, note }, photoBase64
+      });
       saveLog({
         date, time, username: session.username, type,
-        hasPhoto: true, status, statusClass: late ? 'warn' : 'ok',
+        hasPhoto: true, fineAmount: fineInfo.fineAmount,
+        status, statusClass: fineInfo.isLate ? 'warn' : 'ok',
         summary: `${area}${note ? ' — ' + note : ''}`
       });
       updateStatusBadges();
+      renderFineIndicator();
       showMsg(msg, `Terkirim (${status}). Indikator hadir diperbarui.`, true);
       e.target.reset();
       document.getElementById('absenPreview').classList.add('hidden');
@@ -683,6 +860,106 @@
       e.target.reset();
     });
 
+    // Kalibrasi Espresso
+    function getCalibValues() {
+      return {
+        dateLabel: document.getElementById('calDateLabel').value.trim(),
+        barista: document.getElementById('calBarista').value.trim(),
+        beans: document.getElementById('calBeans').value.trim(),
+        temp: document.getElementById('calTemp').value.trim(),
+        dose: document.getElementById('calDose').value.trim(),
+        yieldOut: document.getElementById('calYield').value.trim(),
+        baseline: document.getElementById('calBaseline').value.trim(),
+        ratio: document.getElementById('calRatio').value.trim(),
+        timeSec: document.getElementById('calTime').value.trim(),
+        grind: document.getElementById('calGrind').value.trim(),
+        body: document.getElementById('calBody').value.trim(),
+        acidity: document.getElementById('calAcidity').value.trim(),
+        sweetness: document.getElementById('calSweetness').value.trim(),
+        bitterness: document.getElementById('calBitterness').value.trim(),
+        aftertaste: document.getElementById('calAftertaste').value.trim(),
+        status: document.getElementById('calStatus').value,
+        action: document.getElementById('calAction').value.trim() || '-'
+      };
+    }
+
+    function buildCalibrationText(v) {
+      return [
+        `LOG KALIBRASI ESPRESSO — ${v.dateLabel}`,
+        `Barista on Duty: ${v.barista}`,
+        `Beans / Roast Date: ${v.beans}`,
+        ``,
+        `[BREWING PARAMETER]`,
+        `- Water Temperature : ${v.temp}°C`,
+        `- Dose (In)         : ${v.dose} gram`,
+        `- Yield (Out)       : ${v.yieldOut} ml (baseline ${v.baseline})`,
+        `- Brew Ratio        : ${v.ratio}`,
+        `- Extraction Time   : ${v.timeSec} detik`,
+        `- Grind Size        : [${v.grind}]`,
+        ``,
+        `[SENSORY PROFILE]`,
+        `- Body              : [${v.body}]`,
+        `- Acidity           : [${v.acidity}]`,
+        `- Sweetness         : [${v.sweetness}]`,
+        `- Bitterness        : [${v.bitterness}]`,
+        `- Aftertaste        : [${v.aftertaste}]`,
+        ``,
+        `[EVALUASI & TINDAK LANJUT]`,
+        `- Status            : [${v.status}]`,
+        `- Catatan / Action  : ${v.action}`
+      ].join('\n');
+    }
+
+    function refreshCalibPreview() {
+      const el = document.getElementById('calibPreview');
+      if (el) el.textContent = buildCalibrationText(getCalibValues());
+    }
+
+    document.querySelectorAll('#calibForm input, #calibForm select').forEach(el => {
+      el.addEventListener('input', refreshCalibPreview);
+      el.addEventListener('change', refreshCalibPreview);
+    });
+
+    document.getElementById('fillSampleCalib').addEventListener('click', () => {
+      document.getElementById('calDateLabel').value = 'Rabu, 30 Desember 2026 (Pagi)';
+      document.getElementById('calBarista').value = 'Aina';
+      document.getElementById('calBeans').value = 'Shaka/ 05,12,2026';
+      document.getElementById('calTemp').value = '93';
+      document.getElementById('calDose').value = '18';
+      document.getElementById('calYield').value = '61';
+      document.getElementById('calBaseline').value = '1 : 2';
+      document.getElementById('calRatio').value = '1 : 3';
+      document.getElementById('calTime').value = '26';
+      document.getElementById('calGrind').value = '1 gear';
+      document.getElementById('calBody').value = 'Medium';
+      document.getElementById('calAcidity').value = '4B';
+      document.getElementById('calSweetness').value = 'medium + brown sugar';
+      document.getElementById('calBitterness').value = 'Balanced + choco';
+      document.getElementById('calAftertaste').value = 'short — clean';
+      document.getElementById('calStatus').value = 'PASS';
+      document.getElementById('calAction').value = '-';
+      refreshCalibPreview();
+    });
+
+    document.getElementById('copyCalibBtn').addEventListener('click', async () => {
+      await navigator.clipboard?.writeText(buildCalibrationText(getCalibValues()));
+      showMsg(document.getElementById('calibMsg'), 'Format log kalibrasi disalin ke clipboard.', true);
+    });
+
+    document.getElementById('calibForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = getCalibValues();
+      const formattedText = buildCalibrationText(v);
+      const date = todayWIB(), time = nowTimeWIB();
+      await postBackend({ type: 'kalibrasi_espresso', user: session.username, role: session.role, date, time, data: { ...v, formattedText } });
+      saveLog({
+        date, time, username: session.username, type: 'kalibrasi_espresso',
+        status: v.status, statusClass: v.status === 'PASS' ? 'ok' : 'warn',
+        summary: `${v.beans} • ${v.dose}g/${v.yieldOut}ml (${v.timeSec}s) • ${v.barista}`
+      });
+      showMsg(document.getElementById('calibMsg'), 'Log kalibrasi espresso terkirim.', true);
+    });
+
     // KPI live calculation
     function calcKpi() {
       const s = Number(document.getElementById('kpiSpeed').value || 0);
@@ -721,7 +998,7 @@
     });
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
       const logs = getLogs();
-      const rows = [['date','time','username','type','status','summary'], ...logs.map(l => [l.date, l.time, l.username, l.type, l.status, l.summary])];
+      const rows = [['date','time','username','type','status','fineAmount','summary'], ...logs.map(l => [l.date, l.time, l.username, l.type, l.status, l.fineAmount || 0, l.summary])];
       const csv = rows.map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
@@ -734,15 +1011,35 @@
       document.getElementById('appScreen').classList.remove('hidden');
       document.getElementById('uName').textContent = session.name;
       document.getElementById('uRole').textContent = session.role;
-      document.getElementById('ownerTabBtn').classList.toggle('hidden', session.role !== 'OWNER');
+
+      const isOwner = session.role === 'OWNER';
+      document.getElementById('ownerTabBtn').classList.toggle('hidden', !isOwner);
+      document.querySelectorAll('.staff-only').forEach(el => {
+        if (el.tagName === 'BUTTON') el.classList.toggle('hidden', isOwner);
+      });
+
+      document.querySelectorAll('#navTabs button').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(s => s.classList.add('hidden'));
+      if (isOwner) {
+        document.getElementById('ownerTabBtn').classList.add('active');
+        document.getElementById('tab-owner').classList.remove('hidden');
+        renderOwnerDashboard();
+      } else {
+        document.querySelector('#navTabs button[data-tab="absen"]').classList.add('active');
+        document.getElementById('tab-absen').classList.remove('hidden');
+      }
+
       calcKpi();
+      refreshCalibPreview();
+      renderFineIndicator();
       updateStatusBadges();
-      if (session.role === 'OWNER') renderOwnerDashboard();
     }
 
+    document.getElementById('absenJenis').addEventListener('change', renderFineIndicator);
     setInterval(() => {
       document.getElementById('clockWIB').textContent = nowTimeWIB() + ' WIB';
-    }, 1000);
+      renderFineIndicator();
+    }, 15000);
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
@@ -755,4 +1052,3 @@
   </script>
 </body>
 </html>
-
