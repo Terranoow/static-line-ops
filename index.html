@@ -175,7 +175,10 @@
           <span class="pill" id="clockWIB">--:-- WIB</span>
           <span class="pill err" id="attendBadge">BELUM HADIR</span>
         </div>
-        <button class="btn btn-sec btn-sm" id="logoutBtn" type="button">Keluar</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-sec btn-sm" id="exportJsonBtn" type="button">Export Rekap (.json)</button>
+          <button class="btn btn-sec btn-sm" id="logoutBtn" type="button">Keluar</button>
+        </div>
       </div>
     </header>
 
@@ -201,7 +204,7 @@
       <!-- 1. ABSENSI -->
       <section class="card tab staff-only" id="tab-absen">
         <h2>Absensi Real Foto & Laporan Waktu Kunci</h2>
-        <p class="sub">Masuk 15.00 (mulai 15.01 telat &amp; kena denda otomatis Rp 2.000/menit). Foto kamera wajib untuk indikator <strong>HADIR</strong>.</p>
+        <p class="sub">Masuk 15.00 (mulai 15.01 telat &amp; kena denda otomatis Rp 2.000/menit). Foto kamera wajib untuk indikator <strong>HADIR</strong>. Setelah shift, klik <strong>Export Rekap (.json)</strong> untuk dikirim ke Owner.</p>
         <form id="absenForm">
           <div class="grid-3">
             <div>
@@ -231,7 +234,7 @@
           <img id="absenPreview" class="preview hidden" alt="Preview absensi" />
           <label for="absenNote">Catatan</label>
           <textarea id="absenNote" placeholder="Catatan shift, gerbang, atau last order..."></textarea>
-          <button class="btn btn-primary" type="submit">Kirim Absensi &amp; Aktifkan Hadir</button>
+          <button class="btn btn-primary" type="submit">Simpan Absensi &amp; Aktifkan Hadir</button>
           <div id="absenMsg" class="msg hidden"></div>
         </form>
       </section>
@@ -264,7 +267,7 @@
           </div>
           <label for="cleanNote">Catatan Kebersihan</label>
           <textarea id="cleanNote" placeholder="Catatan tambahan..."></textarea>
-          <button class="btn btn-primary" type="submit">Kirim Laporan Kebersihan</button>
+          <button class="btn btn-primary" type="submit">Simpan Laporan Kebersihan</button>
           <div id="cleanMsg" class="msg hidden"></div>
         </form>
       </section>
@@ -306,7 +309,7 @@
       <!-- 5. KENDALA -->
       <section class="card tab staff-only hidden" id="tab-issue">
         <h2>Pelaporan Kendala Operasional</h2>
-        <p class="sub">Laporkan kendala ke Owner untuk segera ditindaklanjuti.</p>
+        <p class="sub">Laporkan kendala untuk disertakan pada rekap yang dikirim ke Owner.</p>
         <form id="issueForm">
           <div class="grid-3">
             <div>
@@ -334,7 +337,7 @@
           </div>
           <label for="issueDesc">Deskripsi Kendala</label>
           <textarea id="issueDesc" required placeholder="Jelaskan kendala yang terjadi..."></textarea>
-          <button class="btn btn-primary" type="submit">Kirim Laporan Kendala</button>
+          <button class="btn btn-primary" type="submit">Simpan Laporan Kendala</button>
           <div id="issueMsg" class="msg hidden"></div>
         </form>
       </section>
@@ -344,7 +347,7 @@
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
           <div>
             <h2>Log Kalibrasi Espresso</h2>
-            <p class="sub" style="margin:0;">Catat parameter seduh, profil sensori, salin format teks, atau kirim ke Owner.</p>
+            <p class="sub" style="margin:0;">Catat parameter seduh, profil sensori, atau salin format teks.</p>
           </div>
           <div style="display:flex; gap:8px;">
             <button class="btn btn-sec btn-sm" id="fillSampleCalib" type="button">Isi Contoh Shaka</button>
@@ -353,7 +356,7 @@
         </div>
         <form id="calibForm">
           <div class="grid-3">
-            <div><label for="calDateLabel">Tanggal &amp; Sesi</label><input id="calDateLabel" type="text" value="Rabu, 30 Desember 2026 (Pagi)" required /></div>
+            <div><label for="calDateLabel">Tanggal &amp; Sesi</label><input id="calDateLabel" type="text" value="Sabtu, 2 Januari 2027 (Pagi)" required /></div>
             <div><label for="calBarista">Barista on Duty</label><input id="calBarista" type="text" value="Aina" required /></div>
             <div><label for="calBeans">Beans / Roast Date</label><input id="calBeans" type="text" value="Shaka/ 05,12,2026" required /></div>
           </div>
@@ -390,7 +393,7 @@
           <label for="calAction">Catatan / Action</label>
           <input id="calAction" type="text" value="-" />
           <div class="calib-preview" id="calibPreview"></div>
-          <button class="btn btn-primary" type="submit">Kirim Log Kalibrasi</button>
+          <button class="btn btn-primary" type="submit">Simpan Log Kalibrasi</button>
           <div id="calibMsg" class="msg hidden"></div>
         </form>
       </section>
@@ -398,7 +401,7 @@
       <!-- 7. KPI PRIVAT KARYAWAN -->
       <section class="card tab staff-only hidden" id="tab-kpi-my">
         <h2>KPI Akhir Bulan Saya (Privat)</h2>
-        <p class="sub">Hanya menampilkan hasil penilaian milik akun Anda sendiri yang diinput oleh Owner.</p>
+        <p class="sub">Menampilkan penilaian KPI yang sudah di-import dari file rekap Owner untuk akun Anda.</p>
         <div class="table-wrap">
           <table>
             <thead>
@@ -417,15 +420,16 @@
         </div>
       </section>
 
-      <!-- 8. DASHBOARD OWNER (KHUSUS OWNER) -->
+      <!-- 8. DASHBOARD OWNER (KHUSUS OWNER, TANPA APPS SCRIPT) -->
       <section class="card tab hidden" id="tab-owner">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
           <div>
             <h2>Dashboard Owner — Pusat Laporan Lengkap</h2>
-            <p class="sub" style="margin:0;">Semua laporan karyawan (absensi, denda, kebersihan, SO Bar &amp; Dapur, kendala, kalibrasi) + kelola KPI privat.</p>
+            <p class="sub" style="margin:0;">Mode lokal tanpa Apps Script: import file <strong>.json</strong> dari HP staf untuk menggabungkan laporan, lalu export rekap KPI ke staf.</p>
           </div>
-          <div style="display:flex; gap:8px;">
-            <button class="btn btn-sec btn-sm" id="syncBtn" type="button">Sync Sheet</button>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button class="btn btn-sec btn-sm" id="importJsonBtn" type="button">Import Rekap (.json)</button>
+            <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
             <button class="btn btn-sec btn-sm" id="exportCsvBtn" type="button">Export CSV</button>
             <button class="btn btn-sec btn-sm" id="clearLocalBtn" type="button">Reset Cache Lokal</button>
           </div>
@@ -517,7 +521,6 @@
               <option value="kebersihan">Kebersihan</option>
               <option value="so_bar">SO Bar (gr/pcs/ml)</option>
               <option value="so_kitchen">SO Dapur (Manual)</option>
-              <option value="stock_opname">Stock Opname (Sheet)</option>
               <option value="kendala">Kendala</option>
               <option value="kalibrasi_espresso">Kalibrasi Espresso</option>
               <option value="kpi_bulanan">KPI Akhir Bulan</option>
@@ -555,8 +558,6 @@
   </div>
 
   <script>
-    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzck4k9uL1yJFy4DnIEtB-THDb4BBwklcT0w7GUWboNWZ4qmzh9ntJYU1cenIT1jx4g/exec';
-
     const USERS = {
       owner:  { pass: 'owner2026', name: 'Owner Static Line', role: 'OWNER' },
       manda:  { pass: '1234',      name: 'Manda',             role: 'Kasir & Barista' },
@@ -567,9 +568,9 @@
     const SHIFT_START_MIN = 15 * 60;
     const FINE_PER_MIN    = 2000;
 
-    const LS_SESSION = 'sl_v8_session';
-    const LS_LOGS    = 'sl_v8_logs';
-    const LS_KPI     = 'sl_v8_kpi_private';
+    const LS_SESSION = 'sl_local_session';
+    const LS_LOGS    = 'sl_local_logs';
+    const LS_KPI     = 'sl_local_kpi_private';
 
     let session = null;
 
@@ -599,10 +600,11 @@
     }
 
     function getLogs() { try { return JSON.parse(localStorage.getItem(LS_LOGS) || '[]'); } catch { return []; } }
-    function setLogs(logs) { localStorage.setItem(LS_LOGS, JSON.stringify(logs.slice(0, 500))); }
+    function setLogs(logs) { localStorage.setItem(LS_LOGS, JSON.stringify(logs.slice(0, 600))); }
     function saveLog(entry) {
+      const id = entry.id || `${entry.date}_${entry.time}_${entry.username}_${entry.type}_${Math.random().toString(36).slice(2, 7)}`;
       const logs = getLogs();
-      logs.unshift(entry);
+      logs.unshift({ ...entry, id });
       setLogs(logs);
     }
     function getKpiStore() { try { return JSON.parse(localStorage.getItem(LS_KPI) || '{}'); } catch { return {}; } }
@@ -619,7 +621,7 @@
       el.className = 'msg ' + (ok ? 'ok' : 'err');
     }
 
-    function compressPhoto(file, maxWidth = 1024, quality = 0.72) {
+    function compressPhoto(file, maxWidth = 800, quality = 0.65) {
       return new Promise((resolve, reject) => {
         if (!file) return resolve('');
         const reader = new FileReader();
@@ -641,85 +643,55 @@
       });
     }
 
-    async function postBackend(payload) {
-      await fetch(APPS_SCRIPT_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      });
+    // Export / Import JSON antar-HP (tanpa Apps Script)
+    function exportRekapJson() {
+      const payload = {
+        app: 'static-line-ops-local',
+        exportedAt: new Date().toISOString(),
+        exportedBy: session?.username || 'unknown',
+        logs: getLogs(),
+        kpiPrivate: getKpiStore()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `rekap-static-line-${session?.username || 'ops'}-${todayWIB()}.json`;
+      a.click();
     }
 
-    async function fetchBackendLogs() {
-      if (!session) return;
-      try {
-        const url = `${APPS_SCRIPT_URL}?action=logs&user=${encodeURIComponent(session.username)}&role=${encodeURIComponent(session.role)}`;
-        const res = await fetch(url);
-        const json = await res.json();
-        if (!json.ok || !Array.isArray(json.items)) return;
+    function mergeRekapJson(rawText) {
+      const parsed = JSON.parse(rawText);
+      const incomingLogs = Array.isArray(parsed.logs) ? parsed.logs : [];
+      const incomingKpi = (parsed.kpiPrivate && typeof parsed.kpiPrivate === 'object') ? parsed.kpiPrivate : {};
 
-        const kpiMap = {};
-        const mappedLogs = json.items.map(it => {
-          const d = it.data || {};
-          const targetUser = (it.targetUser || d.targetUser || '').toLowerCase();
-          if (it.type === 'kpi_bulanan' && targetUser) {
-            kpiMap[targetUser] = kpiMap[targetUser] || [];
-            kpiMap[targetUser].push({
-              id: it.kpiId || d.id || '',
-              periode: d.periode || it.date || '',
-              speed: d.speed ?? '-',
-              clean: d.clean ?? '-',
-              upsell: d.upsell ?? '-',
-              sop: d.sop ?? '-',
-              avg: d.avg ?? '-',
-              note: d.note || '-'
-            });
+      const currentLogs = getLogs();
+      const mapLogs = new Map();
+      [...currentLogs, ...incomingLogs].forEach(l => {
+        const key = l.id || `${l.date}|${l.time}|${l.username}|${l.type}|${l.summary}`;
+        if (!mapLogs.has(key)) mapLogs.set(key, { ...l, id: key });
+      });
+      const mergedLogs = Array.from(mapLogs.values()).sort((a, b) =>
+        String(`${b.date} ${b.time}`).localeCompare(String(`${a.date} ${a.time}`))
+      );
+      setLogs(mergedLogs);
+
+      const currentKpi = getKpiStore();
+      Object.entries(incomingKpi).forEach(([user, list]) => {
+        if (!Array.isArray(list)) return;
+        const existing = currentKpi[user] || [];
+        const seen = new Set(existing.map(r => r.id || `${r.periode}|${r.avg}|${r.note}`));
+        list.forEach(r => {
+          const k = r.id || `${r.periode}|${r.avg}|${r.note}`;
+          if (!seen.has(k)) {
+            seen.add(k);
+            existing.unshift({ ...r, id: k });
           }
-
-          let summary = '';
-          if (it.type === 'so_bar' || it.type === 'so_kitchen' || it.type === 'stock_opname') {
-            const rows = d.rows || [];
-            const itemsTxt = rows.length ? rows.map(r => `${r.item}: ${r.fisik} ${r.unit} (Δ${r.selisih})`).join('; ') : (d.Items_JSON || '');
-            const noteTxt = d.note || d.Catatan || '';
-            summary = [d.lokasi || d.Lokasi || '', itemsTxt, noteTxt ? `Catatan: ${noteTxt}` : ''].filter(Boolean).join(' • ');
-          } else if (it.type === 'kalibrasi_espresso') {
-            summary = d.formattedText || `${d.beans || ''} • ${d.dose || ''}g/${d.yieldOut || ''}ml (${d.timeSec || ''}s) • ${d.barista || ''} • ${d.action || ''}`;
-          } else if (it.type === 'kpi_bulanan') {
-            summary = `KPI ${d.periode || ''} (privat untuk ${targetUser || it.user || ''}) • Catatan: ${d.note || '-'}`;
-          } else if (it.type === 'kendala') {
-            summary = `[${d.area || d.Area || '-'}] ${d.desc || d.Deskripsi || ''}`;
-          } else if (it.type === 'kebersihan') {
-            const areaList = Array.isArray(d.items) ? d.items.join(', ') : (d.items || '');
-            summary = `${d.periode || ''} • ${areaList}${d.note ? ' • ' + d.note : ''}`;
-          } else {
-            summary = [d.area || d.Area || '', d.note || d.Catatan || ''].filter(Boolean).join(' — ');
-          }
-
-          const photoUrl = it.photoUrl || d.photoUrl || '';
-          const fineAmt = Number(it.fineAmount || 0);
-          return {
-            date: it.date || '',
-            time: it.time || '',
-            username: it.type === 'kpi_bulanan' ? (targetUser || it.user) : it.user,
-            type: it.type,
-            hasPhoto: Boolean(photoUrl || it.photoBase64),
-            photoUrl,
-            fineAmount: fineAmt,
-            kpiId: it.kpiId || d.id || '',
-            status: it.status || (d.avg ? `Avg ${d.avg}` : 'TERCATAT'),
-            statusClass: fineAmt > 0 ? 'warn' : 'ok',
-            summary
-          };
         });
+        currentKpi[user] = existing;
+      });
+      setKpiStore(currentKpi);
 
-        setLogs(mappedLogs);
-        if (session.role === 'OWNER') setKpiStore(kpiMap);
-        else setKpiStore({ [session.username]: kpiMap[session.username] || [] });
-
-        updateStatusBadges();
-        if (session.role === 'OWNER') renderOwnerDashboard();
-        else renderMyKpi();
-      } catch (_) {}
+      return { logCount: incomingLogs.length, kpiUsers: Object.keys(incomingKpi).length };
     }
 
     function renderFineIndicator() {
@@ -803,7 +775,7 @@
         rows.join('') || '<tr><td colspan="9">Belum ada KPI tersimpan.</td></tr>';
     }
 
-    async function deletePrivateKpi(username, index) {
+    function deletePrivateKpi(username, index) {
       const store = getKpiStore();
       const list = store[username];
       if (!list || !list[index]) return;
@@ -821,20 +793,8 @@
       ));
       setLogs(logs);
 
-      try {
-        await postBackend({
-          action: 'delete_kpi',
-          user: session.username,
-          role: session.role,
-          targetUser: username,
-          kpiId: targetRec.id,
-          periode: targetRec.periode
-        });
-      } catch {}
-
       showMsg(document.getElementById('ownerKpiMsg'), `KPI ${username} (${targetRec.periode}) dihapus.`, true);
       renderOwnerDashboard();
-      setTimeout(fetchBackendLogs, 1200);
     }
 
     document.getElementById('ownerKpiList').addEventListener('click', (e) => {
@@ -843,16 +803,12 @@
       deletePrivateKpi(btn.dataset.user, Number(btn.dataset.idx));
     });
 
-    document.getElementById('clearAllKpiBtn').addEventListener('click', async () => {
+    document.getElementById('clearAllKpiBtn').addEventListener('click', () => {
       if (!confirm('Hapus SEMUA hasil KPI tersimpan di web ini?')) return;
       setKpiStore({});
       setLogs(getLogs().filter(l => l.type !== 'kpi_bulanan'));
-      try {
-        await postBackend({ action: 'delete_all_kpi', user: session.username, role: session.role });
-      } catch {}
       showMsg(document.getElementById('ownerKpiMsg'), 'Semua hasil KPI dihapus.', true);
       renderOwnerDashboard();
-      setTimeout(fetchBackendLogs, 1200);
     });
 
     function renderOwnerDashboard() {
@@ -880,8 +836,8 @@
       );
 
       document.getElementById('ownerTableBody').innerHTML = list.slice(0, 200).map(l => {
-        const fotoCell = l.photoUrl
-          ? `<a href="${esc(l.photoUrl)}" target="_blank" rel="noopener"><img class="thumb" src="${esc(l.photoUrl)}" alt="Foto" /></a>`
+        const fotoCell = l.photoData
+          ? `<a href="${esc(l.photoData)}" target="_blank" rel="noopener"><img class="thumb" src="${esc(l.photoData)}" alt="Foto" /></a>`
           : (l.hasPhoto ? '<span class="pill ok">Ada</span>' : '-');
         return `
           <tr>
@@ -966,7 +922,7 @@
       const tab = btn.dataset.tab;
       document.querySelectorAll('.tab').forEach(s => s.classList.add('hidden'));
       document.getElementById('tab-' + tab).classList.remove('hidden');
-      if (tab === 'kpi-my') { renderMyKpi(); fetchBackendLogs(); }
+      if (tab === 'kpi-my') renderMyKpi();
     });
 
     // Camera preview
@@ -995,15 +951,14 @@
         ? (fine.isLate ? `HADIR • TELAT ${fine.lateMinutes}m (${rupiah(fine.fineAmount)})` : 'HADIR • TEPAT WAKTU')
         : 'TERCATAT';
 
-      const photoBase64 = await compressPhoto(file);
-      await postBackend({ type, user: session.username, role: session.role, date, time, lateMinutes: fine.lateMinutes, fineAmount: fine.fineAmount, status, data: { area, note }, photoBase64 });
+      const photoData = await compressPhoto(file);
       saveLog({
-        date, time, username: session.username, type, hasPhoto: true,
+        date, time, username: session.username, type, hasPhoto: true, photoData,
         fineAmount: fine.fineAmount, status, statusClass: fine.isLate ? 'warn' : 'ok',
         summary: `${area}${note ? ' — ' + note : ''}`
       });
       updateStatusBadges();
-      showMsg(msg, `Terkirim (${status}).`, true);
+      showMsg(msg, `Tersimpan lokal (${status}). Klik Export Rekap (.json) untuk kirim ke Owner.`, true);
       e.target.reset();
       document.getElementById('absenPreview').classList.add('hidden');
       renderFineIndicator();
@@ -1015,16 +970,20 @@
       const periode = document.getElementById('cleanPeriode').value;
       const note = document.getElementById('cleanNote').value.trim();
       const items = Array.from(document.querySelectorAll('.c-chk:checked')).map(c => c.value);
-      const photoBase64 = await compressPhoto(document.getElementById('cleanPhoto').files[0]);
+      const photoData = await compressPhoto(document.getElementById('cleanPhoto').files[0]);
       const date = todayWIB(), time = nowTimeWIB();
-      await postBackend({ type: 'kebersihan', user: session.username, role: session.role, date, time, data: { periode, items, note }, photoBase64 });
-      saveLog({ date, time, username: session.username, type: 'kebersihan', status: `${items.length}/5 Area`, statusClass: 'ok', summary: `${periode}: ${items.join(', ') || note}` });
-      showMsg(document.getElementById('cleanMsg'), 'Laporan kebersihan terkirim.', true);
+      saveLog({
+        date, time, username: session.username, type: 'kebersihan',
+        hasPhoto: Boolean(photoData), photoData,
+        status: `${items.length}/5 Area`, statusClass: 'ok',
+        summary: `${periode}: ${items.join(', ') || '-'}${note ? ' • ' + note : ''}`
+      });
+      showMsg(document.getElementById('cleanMsg'), 'Laporan kebersihan tersimpan lokal.', true);
       e.target.reset();
     });
 
     // SO Bar
-    document.getElementById('soBarForm').addEventListener('submit', async (e) => {
+    document.getElementById('soBarForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const rows = Array.from(document.querySelectorAll('#soBarRows .so-row')).map(r => {
         const item = r.querySelector('.b-name').value.trim();
@@ -1035,16 +994,19 @@
       }).filter(x => x.item);
       const note = document.getElementById('soBarNote').value.trim();
       const date = todayWIB(), time = nowTimeWIB();
-      await postBackend({ type: 'so_bar', user: session.username, role: session.role, date, time, data: { lokasi: 'Gudang Bar', rows, note } });
-      saveLog({ date, time, username: session.username, type: 'so_bar', status: `${rows.length} Item`, statusClass: 'ok', summary: rows.map(r => `${r.item}: ${r.fisik} ${r.unit} (Δ${r.selisih})`).join('; ') });
-      showMsg(document.getElementById('soBarMsg'), 'Stock opname Bar tersimpan.', true);
+      saveLog({
+        date, time, username: session.username, type: 'so_bar',
+        status: `${rows.length} Item`, statusClass: 'ok',
+        summary: `Gudang Bar • ${rows.map(r => `${r.item}: ${r.fisik} ${r.unit} (Δ${r.selisih})`).join('; ')}${note ? ' • Catatan: ' + note : ''}`
+      });
+      showMsg(document.getElementById('soBarMsg'), 'Stock opname Bar tersimpan lokal.', true);
       document.getElementById('soBarRows').innerHTML = '';
       addBarRow();
       document.getElementById('soBarNote').value = '';
     });
 
     // SO Kitchen
-    document.getElementById('soKitchenForm').addEventListener('submit', async (e) => {
+    document.getElementById('soKitchenForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const rows = Array.from(document.querySelectorAll('#soKitchenRows .so-row')).map(r => {
         const item = r.querySelector('.k-name').value.trim();
@@ -1055,9 +1017,12 @@
       }).filter(x => x.item);
       const note = document.getElementById('soKitchenNote').value.trim();
       const date = todayWIB(), time = nowTimeWIB();
-      await postBackend({ type: 'so_kitchen', user: session.username, role: session.role, date, time, data: { lokasi: 'Dapur', rows, note } });
-      saveLog({ date, time, username: session.username, type: 'so_kitchen', status: `${rows.length} Item`, statusClass: 'ok', summary: rows.map(r => `${r.item}: ${r.fisik} ${r.unit} (Δ${r.selisih})`).join('; ') });
-      showMsg(document.getElementById('soKitchenMsg'), 'Stock opname Dapur tersimpan.', true);
+      saveLog({
+        date, time, username: session.username, type: 'so_kitchen',
+        status: `${rows.length} Item`, statusClass: 'ok',
+        summary: `Dapur • ${rows.map(r => `${r.item}: ${r.fisik} ${r.unit} (Δ${r.selisih})`).join('; ')}${note ? ' • Catatan: ' + note : ''}`
+      });
+      showMsg(document.getElementById('soKitchenMsg'), 'Stock opname Dapur tersimpan lokal.', true);
       document.getElementById('soKitchenRows').innerHTML = '';
       addKitchenRow();
       document.getElementById('soKitchenNote').value = '';
@@ -1069,11 +1034,15 @@
       const area = document.getElementById('issueArea').value;
       const level = document.getElementById('issueLevel').value;
       const desc = document.getElementById('issueDesc').value.trim();
-      const photoBase64 = await compressPhoto(document.getElementById('issuePhoto').files[0]);
+      const photoData = await compressPhoto(document.getElementById('issuePhoto').files[0]);
       const date = todayWIB(), time = nowTimeWIB();
-      await postBackend({ type: 'kendala', user: session.username, role: session.role, date, time, data: { area, level, desc }, photoBase64 });
-      saveLog({ date, time, username: session.username, type: 'kendala', status: level, statusClass: level === 'Urgent' ? 'err' : 'warn', summary: `[${area}] ${desc}` });
-      showMsg(document.getElementById('issueMsg'), 'Kendala terkirim ke Owner.', true);
+      saveLog({
+        date, time, username: session.username, type: 'kendala',
+        hasPhoto: Boolean(photoData), photoData,
+        status: level, statusClass: level === 'Urgent' ? 'err' : 'warn',
+        summary: `[${area}] ${desc}`
+      });
+      showMsg(document.getElementById('issueMsg'), 'Kendala tersimpan lokal.', true);
       e.target.reset();
     });
 
@@ -1134,7 +1103,7 @@
       el.addEventListener('change', refreshCalibPreview);
     });
     document.getElementById('fillSampleCalib').addEventListener('click', () => {
-      document.getElementById('calDateLabel').value = 'Rabu, 30 Desember 2026 (Pagi)';
+      document.getElementById('calDateLabel').value = 'Sabtu, 2 Januari 2027 (Pagi)';
       document.getElementById('calBarista').value = 'Aina';
       document.getElementById('calBeans').value = 'Shaka/ 05,12,2026';
       document.getElementById('calTemp').value = '93';
@@ -1157,19 +1126,22 @@
       await navigator.clipboard?.writeText(buildCalibrationText(getCalibValues()));
       showMsg(document.getElementById('calibMsg'), 'Format kalibrasi disalin.', true);
     });
-    document.getElementById('calibForm').addEventListener('submit', async (e) => {
+    document.getElementById('calibForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const v = getCalibValues();
       const formattedText = buildCalibrationText(v);
       const date = todayWIB(), time = nowTimeWIB();
-      await postBackend({ type: 'kalibrasi_espresso', user: session.username, role: session.role, date, time, data: { ...v, formattedText } });
-      saveLog({ date, time, username: session.username, type: 'kalibrasi_espresso', status: v.status, statusClass: v.status === 'PASS' ? 'ok' : 'warn', summary: `${v.beans} • ${v.dose}g/${v.yieldOut}ml (${v.timeSec}s) • ${v.barista}` });
-      showMsg(document.getElementById('calibMsg'), 'Log kalibrasi espresso terkirim.', true);
+      saveLog({
+        date, time, username: session.username, type: 'kalibrasi_espresso',
+        status: v.status, statusClass: v.status === 'PASS' ? 'ok' : 'warn',
+        summary: formattedText
+      });
+      showMsg(document.getElementById('calibMsg'), 'Log kalibrasi espresso tersimpan lokal.', true);
     });
     refreshCalibPreview();
 
     // Owner KPI 1 per 1
-    document.getElementById('ownerKpiForm').addEventListener('submit', async (e) => {
+    document.getElementById('ownerKpiForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const target = document.getElementById('kpiTarget').value;
       const periode = document.getElementById('kpiPeriode').value;
@@ -1183,17 +1155,33 @@
 
       const rec = { id: kpiId, periode, speed, clean, upsell, sop, avg, note };
       savePrivateKpi(target, rec);
-      await postBackend({ type: 'kpi_bulanan', user: session.username, role: session.role, targetUser: target, kpiId, date: todayWIB(), time: nowTimeWIB(), data: rec });
-      saveLog({ date: todayWIB(), time: nowTimeWIB(), username: target, type: 'kpi_bulanan', kpiId, status: `Avg ${avg}`, statusClass: 'ok', summary: `KPI ${periode} (privat untuk ${target}) • Catatan: ${note || '-'}` });
+      saveLog({
+        date: todayWIB(), time: nowTimeWIB(), username: target, type: 'kpi_bulanan', kpiId,
+        status: `Avg ${avg}`, statusClass: 'ok',
+        summary: `KPI ${periode} (privat untuk ${target}) • Catatan: ${note || '-'}`
+      });
       showMsg(document.getElementById('ownerKpiMsg'), `KPI ${periode} tersimpan privat untuk akun ${target}.`, true);
       renderOwnerDashboard();
     });
 
-    // Owner filters & tools
-    document.getElementById('syncBtn').addEventListener('click', async () => {
-      await fetchBackendLogs();
-      showMsg(document.getElementById('ownerKpiMsg'), 'Data disinkronkan dari Google Sheet.', true);
+    // Export / Import events
+    document.getElementById('exportJsonBtn').addEventListener('click', exportRekapJson);
+    document.getElementById('importJsonBtn').addEventListener('click', () => document.getElementById('importJsonInput').click());
+    document.getElementById('importJsonInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const res = mergeRekapJson(await file.text());
+        updateStatusBadges();
+        renderOwnerDashboard();
+        showMsg(document.getElementById('ownerKpiMsg'), `Import berhasil (${res.logCount} log, ${res.kpiUsers} akun KPI digabung).`, true);
+      } catch {
+        showMsg(document.getElementById('ownerKpiMsg'), 'File .json tidak valid.', false);
+      }
+      e.target.value = '';
     });
+
+    // Owner filters & tools
     document.getElementById('filterType').addEventListener('change', renderOwnerDashboard);
     document.getElementById('filterUser').addEventListener('change', renderOwnerDashboard);
     document.getElementById('clearLocalBtn').addEventListener('click', () => {
@@ -1204,7 +1192,7 @@
     });
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
       const logs = getLogs();
-      const rows = [['date','time','username','type','status','fineAmount','photoUrl','summary'], ...logs.map(l => [l.date, l.time, l.username, l.type, l.status, l.fineAmount || 0, l.photoUrl || '', l.summary])];
+      const rows = [['date','time','username','type','status','fineAmount','summary'], ...logs.map(l => [l.date, l.time, l.username, l.type, l.status, l.fineAmount || 0, l.summary])];
       const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
@@ -1237,7 +1225,6 @@
       }
 
       updateStatusBadges();
-      fetchBackendLogs();
     }
 
     setInterval(() => {
