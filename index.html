@@ -45,7 +45,7 @@
       border-bottom: 1px solid var(--border); padding: 12px 16px;
     }
     .topbar-in {
-      max-width: 1040px; margin: 0 auto;
+      max-width: 1080px; margin: 0 auto;
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
     }
     .pill {
@@ -57,7 +57,7 @@
     .pill.warn { background: rgba(217,119,6,.18); border-color: var(--warn); color: #fcd34d; }
     .pill.err { background: rgba(220,38,38,.18); border-color: var(--err); color: #fca5a5; }
 
-    .container { max-width: 1040px; margin: 0 auto; padding: 16px; }
+    .container { max-width: 1080px; margin: 0 auto; padding: 16px; }
     .timeline-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
     @media (max-width: 640px) { .timeline-bar { grid-template-columns: 1fr; } }
     .slot {
@@ -128,6 +128,7 @@
     th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; vertical-align: top; }
     th { color: var(--muted); font-weight: 600; }
     .table-wrap { overflow-x: auto; }
+    .thumb { width: 56px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); display: block; }
 
     .so-row {
       display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 8px;
@@ -179,25 +180,26 @@
     </header>
 
     <main class="container">
-      <div class="timeline-bar">
+      <div class="timeline-bar" id="timelineBar">
         <div class="slot"><span>Shift Kerja</span><strong>15.00 – 23.00</strong></div>
         <div class="slot"><span>Laporan Gerbang Buka</span><span class="pill warn" id="gateBadge">15.30 • Pending</span></div>
         <div class="slot"><span>Last Order</span><span class="pill warn" id="loBadge">22.45 • Pending</span></div>
       </div>
 
+      <!-- NAV KARYAWAN (disembunyikan penuh untuk OWNER) -->
       <nav class="nav" id="navTabs">
-        <button class="active" data-tab="absen" type="button">Absensi & Jadwal</button>
-        <button data-tab="clean" type="button">Kebersihan</button>
-        <button data-tab="so-bar" type="button">SO Bar (gr/pcs/ml)</button>
-        <button data-tab="so-kitchen" type="button">SO Dapur (Manual)</button>
-        <button data-tab="issue" type="button">Kendala</button>
-        <button data-tab="calib" type="button">Kalibrasi Espresso</button>
-        <button data-tab="kpi-my" id="myKpiTabBtn" type="button">KPI Saya</button>
+        <button class="active data-staff-tab" data-tab="absen" type="button">Absensi & Jadwal</button>
+        <button class="data-staff-tab" data-tab="clean" type="button">Kebersihan</button>
+        <button class="data-staff-tab" data-tab="so-bar" type="button">SO Bar (gr/pcs/ml)</button>
+        <button class="data-staff-tab" data-tab="so-kitchen" type="button">SO Dapur (Manual)</button>
+        <button class="data-staff-tab" data-tab="issue" type="button">Kendala</button>
+        <button class="data-staff-tab" data-tab="calib" type="button">Kalibrasi Espresso</button>
+        <button class="data-staff-tab" data-tab="kpi-my" id="myKpiTabBtn" type="button">KPI Saya</button>
         <button data-tab="owner" id="ownerTabBtn" class="hidden" type="button">Dashboard Owner</button>
       </nav>
 
       <!-- 1. ABSENSI -->
-      <section class="card tab" id="tab-absen">
+      <section class="card tab staff-only" id="tab-absen">
         <h2>Absensi Real Foto & Laporan Waktu Kunci</h2>
         <p class="sub">Masuk 15.00 (mulai 15.01 telat &amp; kena denda otomatis Rp 2.000/menit). Foto kamera wajib untuk indikator <strong>HADIR</strong>.</p>
         <form id="absenForm">
@@ -235,7 +237,7 @@
       </section>
 
       <!-- 2. KEBERSIHAN -->
-      <section class="card tab hidden" id="tab-clean">
+      <section class="card tab staff-only hidden" id="tab-clean">
         <h2>Laporan Kebersihan</h2>
         <p class="sub">Centang area yang sudah dibersihkan lalu lampirkan foto bukti.</p>
         <form id="cleanForm">
@@ -268,7 +270,7 @@
       </section>
 
       <!-- 3. STOCK OPNAME BAR -->
-      <section class="card tab hidden" id="tab-so-bar">
+      <section class="card tab staff-only hidden" id="tab-so-bar">
         <h2>Stock Opname Gudang Bar (gram / pcs / ml)</h2>
         <p class="sub">Khusus satuan <strong>gram</strong>, <strong>pcs</strong>, dan <strong>ml</strong>. Selisih (Fisik − Sistem) dihitung otomatis.</p>
         <form id="soBarForm">
@@ -285,7 +287,7 @@
       </section>
 
       <!-- 4. STOCK OPNAME DAPUR -->
-      <section class="card tab hidden" id="tab-so-kitchen">
+      <section class="card tab staff-only hidden" id="tab-so-kitchen">
         <h2>Stock Opname Dapur (Wajib • Tulis Manual)</h2>
         <p class="sub">Wajib diisi manual (nama item, satuan bebas, jumlah sistem, jumlah fisik).</p>
         <form id="soKitchenForm">
@@ -302,7 +304,7 @@
       </section>
 
       <!-- 5. KENDALA -->
-      <section class="card tab hidden" id="tab-issue">
+      <section class="card tab staff-only hidden" id="tab-issue">
         <h2>Pelaporan Kendala Operasional</h2>
         <p class="sub">Laporkan kendala ke Owner untuk segera ditindaklanjuti.</p>
         <form id="issueForm">
@@ -338,7 +340,7 @@
       </section>
 
       <!-- 6. KALIBRASI ESPRESSO -->
-      <section class="card tab hidden" id="tab-calib">
+      <section class="card tab staff-only hidden" id="tab-calib">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
           <div>
             <h2>Log Kalibrasi Espresso</h2>
@@ -394,7 +396,7 @@
       </section>
 
       <!-- 7. KPI PRIVAT KARYAWAN -->
-      <section class="card tab hidden" id="tab-kpi-my">
+      <section class="card tab staff-only hidden" id="tab-kpi-my">
         <h2>KPI Akhir Bulan Saya (Privat)</h2>
         <p class="sub">Hanya menampilkan hasil penilaian milik akun Anda sendiri yang diinput oleh Owner.</p>
         <div class="table-wrap">
@@ -415,12 +417,12 @@
         </div>
       </section>
 
-      <!-- 8. DASHBOARD OWNER -->
+      <!-- 8. DASHBOARD OWNER (KHUSUS OWNER) -->
       <section class="card tab hidden" id="tab-owner">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
           <div>
-            <h2>Dashboard Owner</h2>
-            <p class="sub" style="margin:0;">Pantau absensi, denda telat, SO Bar &amp; Dapur, kendala, kalibrasi, dan kelola KPI per akun.</p>
+            <h2>Dashboard Owner — Pusat Laporan Lengkap</h2>
+            <p class="sub" style="margin:0;">Semua laporan karyawan (absensi, denda, kebersihan, SO Bar &amp; Dapur, kendala, kalibrasi) + kelola KPI privat.</p>
           </div>
           <div style="display:flex; gap:8px;">
             <button class="btn btn-sec btn-sm" id="syncBtn" type="button">Sync Sheet</button>
@@ -503,19 +505,35 @@
           </div>
         </div>
 
-        <label for="filterType">Filter Laporan</label>
-        <select id="filterType">
-          <option value="ALL">Semua Laporan</option>
-          <option value="absensi_masuk">Absensi Masuk</option>
-          <option value="gerbang_buka">Gerbang Buka (15.30)</option>
-          <option value="last_order">Last Order (22.45)</option>
-          <option value="kebersihan">Kebersihan</option>
-          <option value="so_bar">SO Bar (gr/pcs/ml)</option>
-          <option value="so_kitchen">SO Dapur (Manual)</option>
-          <option value="kendala">Kendala</option>
-          <option value="kalibrasi_espresso">Kalibrasi Espresso</option>
-          <option value="kpi_bulanan">KPI Akhir Bulan</option>
-        </select>
+        <div class="grid-2" style="margin-top:12px;">
+          <div>
+            <label for="filterType">Filter Jenis Laporan</label>
+            <select id="filterType">
+              <option value="ALL">Semua Laporan</option>
+              <option value="absensi_masuk">Absensi Masuk</option>
+              <option value="gerbang_buka">Gerbang Buka (15.30)</option>
+              <option value="last_order">Last Order (22.45)</option>
+              <option value="absensi_pulang">Absensi Pulang</option>
+              <option value="kebersihan">Kebersihan</option>
+              <option value="so_bar">SO Bar (gr/pcs/ml)</option>
+              <option value="so_kitchen">SO Dapur (Manual)</option>
+              <option value="stock_opname">Stock Opname (Sheet)</option>
+              <option value="kendala">Kendala</option>
+              <option value="kalibrasi_espresso">Kalibrasi Espresso</option>
+              <option value="kpi_bulanan">KPI Akhir Bulan</option>
+            </select>
+          </div>
+          <div>
+            <label for="filterUser">Filter Akun</label>
+            <select id="filterUser">
+              <option value="ALL">Semua Akun</option>
+              <option value="manda">manda</option>
+              <option value="aina">aina</option>
+              <option value="nadira">nadira</option>
+              <option value="owner">owner</option>
+            </select>
+          </div>
+        </div>
 
         <div class="table-wrap" style="margin-top:12px;">
           <table>
@@ -525,7 +543,8 @@
                 <th>Akun</th>
                 <th>Jenis</th>
                 <th>Status / Denda</th>
-                <th>Ringkasan</th>
+                <th>Foto</th>
+                <th>Detail / Catatan Lengkap</th>
               </tr>
             </thead>
             <tbody id="ownerTableBody"></tbody>
@@ -538,7 +557,6 @@
   <script>
     const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzck4k9uL1yJFy4DnIEtB-THDb4BBwklcT0w7GUWboNWZ4qmzh9ntJYU1cenIT1jx4g/exec';
 
-    // Password tidak ditampilkan di UI
     const USERS = {
       owner:  { pass: 'owner2026', name: 'Owner Static Line', role: 'OWNER' },
       manda:  { pass: '1234',      name: 'Manda',             role: 'Kasir & Barista' },
@@ -546,12 +564,12 @@
       nadira: { pass: '1234',      name: 'Nadira',            role: 'Head Bar' }
     };
 
-    const SHIFT_START_MIN = 15 * 60; // 15:00
-    const FINE_PER_MIN    = 2000;    // 15:01 = Rp 2.000
+    const SHIFT_START_MIN = 15 * 60;
+    const FINE_PER_MIN    = 2000;
 
-    const LS_SESSION = 'sl_v7_session';
-    const LS_LOGS    = 'sl_v7_logs';
-    const LS_KPI     = 'sl_v7_kpi_private';
+    const LS_SESSION = 'sl_v8_session';
+    const LS_LOGS    = 'sl_v8_logs';
+    const LS_KPI     = 'sl_v8_kpi_private';
 
     let session = null;
 
@@ -581,7 +599,7 @@
     }
 
     function getLogs() { try { return JSON.parse(localStorage.getItem(LS_LOGS) || '[]'); } catch { return []; } }
-    function setLogs(logs) { localStorage.setItem(LS_LOGS, JSON.stringify(logs.slice(0, 400))); }
+    function setLogs(logs) { localStorage.setItem(LS_LOGS, JSON.stringify(logs.slice(0, 500))); }
     function saveLog(entry) {
       const logs = getLogs();
       logs.unshift(entry);
@@ -658,25 +676,34 @@
             });
           }
 
-          let summary = d.note || d.desc || '';
+          let summary = '';
           if (it.type === 'so_bar' || it.type === 'so_kitchen' || it.type === 'stock_opname') {
             const rows = d.rows || [];
-            summary = rows.length
-              ? rows.map(r => `${r.item}: ${r.fisik} ${r.unit} (Δ${r.selisih})`).join('; ')
-              : (d.Lokasi || d.Catatan || summary);
+            const itemsTxt = rows.length ? rows.map(r => `${r.item}: ${r.fisik} ${r.unit} (Δ${r.selisih})`).join('; ') : (d.Items_JSON || '');
+            const noteTxt = d.note || d.Catatan || '';
+            summary = [d.lokasi || d.Lokasi || '', itemsTxt, noteTxt ? `Catatan: ${noteTxt}` : ''].filter(Boolean).join(' • ');
           } else if (it.type === 'kalibrasi_espresso') {
-            summary = `${d.beans || ''} • ${d.dose || ''}g/${d.yieldOut || ''}ml • ${d.barista || ''}`;
+            summary = d.formattedText || `${d.beans || ''} • ${d.dose || ''}g/${d.yieldOut || ''}ml (${d.timeSec || ''}s) • ${d.barista || ''} • ${d.action || ''}`;
           } else if (it.type === 'kpi_bulanan') {
-            summary = `KPI ${d.periode || ''} (privat untuk ${targetUser || it.user || ''})`;
+            summary = `KPI ${d.periode || ''} (privat untuk ${targetUser || it.user || ''}) • Catatan: ${d.note || '-'}`;
+          } else if (it.type === 'kendala') {
+            summary = `[${d.area || d.Area || '-'}] ${d.desc || d.Deskripsi || ''}`;
+          } else if (it.type === 'kebersihan') {
+            const areaList = Array.isArray(d.items) ? d.items.join(', ') : (d.items || '');
+            summary = `${d.periode || ''} • ${areaList}${d.note ? ' • ' + d.note : ''}`;
+          } else {
+            summary = [d.area || d.Area || '', d.note || d.Catatan || ''].filter(Boolean).join(' — ');
           }
 
+          const photoUrl = it.photoUrl || d.photoUrl || '';
           const fineAmt = Number(it.fineAmount || 0);
           return {
             date: it.date || '',
             time: it.time || '',
             username: it.type === 'kpi_bulanan' ? (targetUser || it.user) : it.user,
             type: it.type,
-            hasPhoto: Boolean(it.photoUrl || it.photoBase64),
+            hasPhoto: Boolean(photoUrl || it.photoBase64),
+            photoUrl,
             fineAmount: fineAmt,
             kpiId: it.kpiId || d.id || '',
             status: it.status || (d.avg ? `Avg ${d.avg}` : 'TERCATAT'),
@@ -686,11 +713,8 @@
         });
 
         setLogs(mappedLogs);
-        if (session.role === 'OWNER') {
-          setKpiStore(kpiMap);
-        } else {
-          setKpiStore({ [session.username]: kpiMap[session.username] || [] });
-        }
+        if (session.role === 'OWNER') setKpiStore(kpiMap);
+        else setKpiStore({ [session.username]: kpiMap[session.username] || [] });
 
         updateStatusBadges();
         if (session.role === 'OWNER') renderOwnerDashboard();
@@ -848,17 +872,28 @@
 
       renderOwnerKpiList();
 
-      const filter = document.getElementById('filterType').value;
-      const list = filter === 'ALL' ? logs : logs.filter(l => l.type === filter);
-      document.getElementById('ownerTableBody').innerHTML = list.slice(0, 100).map(l => `
-        <tr>
-          <td>${esc(l.date)} ${esc(l.time)}</td>
-          <td>${esc(l.username)}</td>
-          <td>${esc(l.type)}</td>
-          <td><span class="pill ${esc(l.statusClass || '')}">${esc(l.status)}</span></td>
-          <td>${esc(l.summary)}</td>
-        </tr>
-      `).join('') || '<tr><td colspan="5">Belum ada data.</td></tr>';
+      const filterType = document.getElementById('filterType').value;
+      const filterUser = document.getElementById('filterUser').value;
+      const list = logs.filter(l =>
+        (filterType === 'ALL' || l.type === filterType) &&
+        (filterUser === 'ALL' || (l.username || '').toLowerCase() === filterUser)
+      );
+
+      document.getElementById('ownerTableBody').innerHTML = list.slice(0, 200).map(l => {
+        const fotoCell = l.photoUrl
+          ? `<a href="${esc(l.photoUrl)}" target="_blank" rel="noopener"><img class="thumb" src="${esc(l.photoUrl)}" alt="Foto" /></a>`
+          : (l.hasPhoto ? '<span class="pill ok">Ada</span>' : '-');
+        return `
+          <tr>
+            <td>${esc(l.date)} ${esc(l.time)}</td>
+            <td>${esc(l.username)}</td>
+            <td>${esc(l.type)}</td>
+            <td><span class="pill ${esc(l.statusClass || '')}">${esc(l.status)}</span></td>
+            <td>${fotoCell}</td>
+            <td style="white-space:pre-line; max-width:420px;">${esc(l.summary)}</td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="6">Belum ada data.</td></tr>';
     }
 
     function addBarRow(name = '', unit = 'gram', sysQty = '', physQty = '') {
@@ -922,16 +957,15 @@
       document.getElementById('authScreen').classList.remove('hidden');
     });
 
-    // Tabs
+    // Tabs (karyawan saja)
     document.getElementById('navTabs').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-tab]');
-      if (!btn) return;
+      if (!btn || session?.role === 'OWNER') return;
       document.querySelectorAll('#navTabs button').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       const tab = btn.dataset.tab;
       document.querySelectorAll('.tab').forEach(s => s.classList.add('hidden'));
       document.getElementById('tab-' + tab).classList.remove('hidden');
-      if (tab === 'owner') { renderOwnerDashboard(); fetchBackendLogs(); }
       if (tab === 'kpi-my') { renderMyKpi(); fetchBackendLogs(); }
     });
 
@@ -1150,17 +1184,18 @@
       const rec = { id: kpiId, periode, speed, clean, upsell, sop, avg, note };
       savePrivateKpi(target, rec);
       await postBackend({ type: 'kpi_bulanan', user: session.username, role: session.role, targetUser: target, kpiId, date: todayWIB(), time: nowTimeWIB(), data: rec });
-      saveLog({ date: todayWIB(), time: nowTimeWIB(), username: target, type: 'kpi_bulanan', kpiId, status: `Avg ${avg}`, statusClass: 'ok', summary: `KPI ${periode} (privat untuk ${target})` });
+      saveLog({ date: todayWIB(), time: nowTimeWIB(), username: target, type: 'kpi_bulanan', kpiId, status: `Avg ${avg}`, statusClass: 'ok', summary: `KPI ${periode} (privat untuk ${target}) • Catatan: ${note || '-'}` });
       showMsg(document.getElementById('ownerKpiMsg'), `KPI ${periode} tersimpan privat untuk akun ${target}.`, true);
       renderOwnerDashboard();
     });
 
-    // Owner tools
+    // Owner filters & tools
     document.getElementById('syncBtn').addEventListener('click', async () => {
       await fetchBackendLogs();
       showMsg(document.getElementById('ownerKpiMsg'), 'Data disinkronkan dari Google Sheet.', true);
     });
     document.getElementById('filterType').addEventListener('change', renderOwnerDashboard);
+    document.getElementById('filterUser').addEventListener('change', renderOwnerDashboard);
     document.getElementById('clearLocalBtn').addEventListener('click', () => {
       if (!confirm('Reset cache log lokal di perangkat ini?')) return;
       localStorage.removeItem(LS_LOGS);
@@ -1169,7 +1204,7 @@
     });
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
       const logs = getLogs();
-      const rows = [['date','time','username','type','status','fineAmount','summary'], ...logs.map(l => [l.date, l.time, l.username, l.type, l.status, l.fineAmount || 0, l.summary])];
+      const rows = [['date','time','username','type','status','fineAmount','photoUrl','summary'], ...logs.map(l => [l.date, l.time, l.username, l.type, l.status, l.fineAmount || 0, l.photoUrl || '', l.summary])];
       const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
@@ -1182,18 +1217,32 @@
       document.getElementById('appScreen').classList.remove('hidden');
       document.getElementById('uName').textContent = session.name;
       document.getElementById('uRole').textContent = session.role;
+
       const isOwner = session.role === 'OWNER';
+      document.querySelectorAll('.data-staff-tab').forEach(btn => btn.classList.toggle('hidden', isOwner));
       document.getElementById('ownerTabBtn').classList.toggle('hidden', !isOwner);
-      document.getElementById('myKpiTabBtn').classList.toggle('hidden', isOwner);
-      renderFineIndicator();
+      document.getElementById('navTabs').classList.toggle('hidden', isOwner);
+      document.getElementById('timelineBar').classList.toggle('hidden', isOwner);
+
+      document.querySelectorAll('.tab').forEach(s => s.classList.add('hidden'));
+      if (isOwner) {
+        document.getElementById('tab-owner').classList.remove('hidden');
+        renderOwnerDashboard();
+      } else {
+        document.querySelectorAll('#navTabs button').forEach(b => b.classList.remove('active'));
+        document.querySelector('#navTabs button[data-tab="absen"]').classList.add('active');
+        document.getElementById('tab-absen').classList.remove('hidden');
+        renderFineIndicator();
+        renderMyKpi();
+      }
+
       updateStatusBadges();
-      if (isOwner) renderOwnerDashboard(); else renderMyKpi();
       fetchBackendLogs();
     }
 
     setInterval(() => {
       document.getElementById('clockWIB').textContent = nowTimeWIB() + ' WIB';
-      renderFineIndicator();
+      if (session && session.role !== 'OWNER') renderFineIndicator();
     }, 15000);
     document.getElementById('clockWIB').textContent = nowTimeWIB() + ' WIB';
 
