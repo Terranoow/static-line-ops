@@ -423,6 +423,7 @@
             <p class="sub" style="margin:0;">Pantau absensi, denda telat, SO Bar &amp; Dapur, kendala, kalibrasi, dan kelola KPI per akun.</p>
           </div>
           <div style="display:flex; gap:8px;">
+            <button class="btn btn-sec btn-sm" id="syncBtn" type="button">Sync Sheet</button>
             <button class="btn btn-sec btn-sm" id="exportCsvBtn" type="button">Export CSV</button>
             <button class="btn btn-sec btn-sm" id="clearLocalBtn" type="button">Reset Cache Lokal</button>
           </div>
@@ -449,7 +450,7 @@
               </div>
               <div>
                 <label for="kpiPeriode">Periode Bulan</label>
-                <input id="kpiPeriode" type="month" value="2026-12" required />
+                <input id="kpiPeriode" type="month" value="2027-01" required />
               </div>
               <div>
                 <label for="kpiSpeed">Speed Pembuatan (0–100)</label>
@@ -548,9 +549,9 @@
     const SHIFT_START_MIN = 15 * 60; // 15:00
     const FINE_PER_MIN    = 2000;    // 15:01 = Rp 2.000
 
-    const LS_SESSION = 'sl_v6_session';
-    const LS_LOGS    = 'sl_v6_logs';
-    const LS_KPI     = 'sl_v6_kpi_private';
+    const LS_SESSION = 'sl_v7_session';
+    const LS_LOGS    = 'sl_v7_logs';
+    const LS_KPI     = 'sl_v7_kpi_private';
 
     let session = null;
 
@@ -629,6 +630,72 @@
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(payload)
       });
+    }
+
+    async function fetchBackendLogs() {
+      if (!session) return;
+      try {
+        const url = `${APPS_SCRIPT_URL}?action=logs&user=${encodeURIComponent(session.username)}&role=${encodeURIComponent(session.role)}`;
+        const res = await fetch(url);
+        const json = await res.json();
+        if (!json.ok || !Array.isArray(json.items)) return;
+
+        const kpiMap = {};
+        const mappedLogs = json.items.map(it => {
+          const d = it.data || {};
+          const targetUser = (it.targetUser || d.targetUser || '').toLowerCase();
+          if (it.type === 'kpi_bulanan' && targetUser) {
+            kpiMap[targetUser] = kpiMap[targetUser] || [];
+            kpiMap[targetUser].push({
+              id: it.kpiId || d.id || '',
+              periode: d.periode || it.date || '',
+              speed: d.speed ?? '-',
+              clean: d.clean ?? '-',
+              upsell: d.upsell ?? '-',
+              sop: d.sop ?? '-',
+              avg: d.avg ?? '-',
+              note: d.note || '-'
+            });
+          }
+
+          let summary = d.note || d.desc || '';
+          if (it.type === 'so_bar' || it.type === 'so_kitchen' || it.type === 'stock_opname') {
+            const rows = d.rows || [];
+            summary = rows.length
+              ? rows.map(r => `${r.item}: ${r.fisik} ${r.unit} (Δ${r.selisih})`).join('; ')
+              : (d.Lokasi || d.Catatan || summary);
+          } else if (it.type === 'kalibrasi_espresso') {
+            summary = `${d.beans || ''} • ${d.dose || ''}g/${d.yieldOut || ''}ml • ${d.barista || ''}`;
+          } else if (it.type === 'kpi_bulanan') {
+            summary = `KPI ${d.periode || ''} (privat untuk ${targetUser || it.user || ''})`;
+          }
+
+          const fineAmt = Number(it.fineAmount || 0);
+          return {
+            date: it.date || '',
+            time: it.time || '',
+            username: it.type === 'kpi_bulanan' ? (targetUser || it.user) : it.user,
+            type: it.type,
+            hasPhoto: Boolean(it.photoUrl || it.photoBase64),
+            fineAmount: fineAmt,
+            kpiId: it.kpiId || d.id || '',
+            status: it.status || (d.avg ? `Avg ${d.avg}` : 'TERCATAT'),
+            statusClass: fineAmt > 0 ? 'warn' : 'ok',
+            summary
+          };
+        });
+
+        setLogs(mappedLogs);
+        if (session.role === 'OWNER') {
+          setKpiStore(kpiMap);
+        } else {
+          setKpiStore({ [session.username]: kpiMap[session.username] || [] });
+        }
+
+        updateStatusBadges();
+        if (session.role === 'OWNER') renderOwnerDashboard();
+        else renderMyKpi();
+      } catch (_) {}
     }
 
     function renderFineIndicator() {
@@ -723,7 +790,6 @@
       if (!list.length) delete store[username];
       setKpiStore(store);
 
-      // Hapus juga log KPI terkait di cache lokal agar hitungan konsisten
       const logs = getLogs().filter(l => !(
         l.type === 'kpi_bulanan' &&
         l.username === username &&
@@ -731,7 +797,6 @@
       ));
       setLogs(logs);
 
-      // Opsional: kirim sinyal hapus ke Apps Script bila backend mendukung action: 'delete_kpi'
       try {
         await postBackend({
           action: 'delete_kpi',
@@ -745,6 +810,7 @@
 
       showMsg(document.getElementById('ownerKpiMsg'), `KPI ${username} (${targetRec.periode}) dihapus.`, true);
       renderOwnerDashboard();
+      setTimeout(fetchBackendLogs, 1200);
     }
 
     document.getElementById('ownerKpiList').addEventListener('click', (e) => {
@@ -762,6 +828,7 @@
       } catch {}
       showMsg(document.getElementById('ownerKpiMsg'), 'Semua hasil KPI dihapus.', true);
       renderOwnerDashboard();
+      setTimeout(fetchBackendLogs, 1200);
     });
 
     function renderOwnerDashboard() {
@@ -835,7 +902,7 @@
     document.getElementById('loginForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const u = document.getElementById('loginUser').value.trim().toLowerCase();
-      const p = document.getElementById('loginPass').value;
+      const p = document.getElementById('loginPass').value.trim();
       const msg = document.getElementById('loginMsg');
       if (!USERS[u] || USERS[u].pass !== p) {
         msg.textContent = 'Username atau password salah.';
@@ -864,8 +931,8 @@
       const tab = btn.dataset.tab;
       document.querySelectorAll('.tab').forEach(s => s.classList.add('hidden'));
       document.getElementById('tab-' + tab).classList.remove('hidden');
-      if (tab === 'owner') renderOwnerDashboard();
-      if (tab === 'kpi-my') renderMyKpi();
+      if (tab === 'owner') { renderOwnerDashboard(); fetchBackendLogs(); }
+      if (tab === 'kpi-my') { renderMyKpi(); fetchBackendLogs(); }
     });
 
     // Camera preview
@@ -934,7 +1001,7 @@
       }).filter(x => x.item);
       const note = document.getElementById('soBarNote').value.trim();
       const date = todayWIB(), time = nowTimeWIB();
-      await postBackend({ type: 'so_bar', user: session.username, role: session.role, date, time, data: { rows, note } });
+      await postBackend({ type: 'so_bar', user: session.username, role: session.role, date, time, data: { lokasi: 'Gudang Bar', rows, note } });
       saveLog({ date, time, username: session.username, type: 'so_bar', status: `${rows.length} Item`, statusClass: 'ok', summary: rows.map(r => `${r.item}: ${r.fisik} ${r.unit} (Δ${r.selisih})`).join('; ') });
       showMsg(document.getElementById('soBarMsg'), 'Stock opname Bar tersimpan.', true);
       document.getElementById('soBarRows').innerHTML = '';
@@ -954,7 +1021,7 @@
       }).filter(x => x.item);
       const note = document.getElementById('soKitchenNote').value.trim();
       const date = todayWIB(), time = nowTimeWIB();
-      await postBackend({ type: 'so_kitchen', user: session.username, role: session.role, date, time, data: { rows, note } });
+      await postBackend({ type: 'so_kitchen', user: session.username, role: session.role, date, time, data: { lokasi: 'Dapur', rows, note } });
       saveLog({ date, time, username: session.username, type: 'so_kitchen', status: `${rows.length} Item`, statusClass: 'ok', summary: rows.map(r => `${r.item}: ${r.fisik} ${r.unit} (Δ${r.selisih})`).join('; ') });
       showMsg(document.getElementById('soKitchenMsg'), 'Stock opname Dapur tersimpan.', true);
       document.getElementById('soKitchenRows').innerHTML = '';
@@ -1089,6 +1156,10 @@
     });
 
     // Owner tools
+    document.getElementById('syncBtn').addEventListener('click', async () => {
+      await fetchBackendLogs();
+      showMsg(document.getElementById('ownerKpiMsg'), 'Data disinkronkan dari Google Sheet.', true);
+    });
     document.getElementById('filterType').addEventListener('change', renderOwnerDashboard);
     document.getElementById('clearLocalBtn').addEventListener('click', () => {
       if (!confirm('Reset cache log lokal di perangkat ini?')) return;
@@ -1117,6 +1188,7 @@
       renderFineIndicator();
       updateStatusBadges();
       if (isOwner) renderOwnerDashboard(); else renderMyKpi();
+      fetchBackendLogs();
     }
 
     setInterval(() => {
